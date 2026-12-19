@@ -1,8 +1,11 @@
-const CACHE_NAME = 'skillpramaan-v5-netfirst';
+const CACHE_NAME = 'skillpramaan-v6-netfirst';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './icons/icon-180.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './styles/main.css',
   './js/data/challenges.js',
   './js/data/rolesAndRoadmaps.js',

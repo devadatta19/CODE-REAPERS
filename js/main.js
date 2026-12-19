@@ -120,9 +120,41 @@
     }
   }
 
+  function initInstallPrompt() {
+    const installBtn = document.getElementById('btn-install-app');
+    if (!installBtn) return;
+    let deferredPrompt = null;
+
+    global.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.hidden = false;
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      try {
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Installing SkillPramaan to your home screen!', 'success');
+        }
+      } catch (_) {}
+      deferredPrompt = null;
+      installBtn.hidden = true;
+    });
+
+    global.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      installBtn.hidden = true;
+      showToast('SkillPramaan installed!', 'success');
+    });
+  }
+
   function init() {
     initLowDataMode();
     registerServiceWorker();
+    initInstallPrompt();
 
     document.querySelectorAll('.nav-tab, .nav-mobile-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

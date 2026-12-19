@@ -680,11 +680,129 @@
     };
   }
 
+  // ===========================================================================
+  // 5. NON-CODING IT HELPDESK, DATA AUDIT & MANUAL QA EVALUATORS
+  // ===========================================================================
+  function evaluateHelpdeskChallenge(challenge, selectedCauseId, selectedActionId) {
+    const causePass = selectedCauseId === challenge.correctCauseId;
+    const actionPass = selectedActionId === challenge.correctActionId;
+    const results = [
+      {
+        label: 'Root cause diagnosis',
+        passed: causePass,
+        detail: causePass
+          ? 'Correct root cause identified from the logs.'
+          : selectedCauseId
+            ? 'Not the true root cause—re-check which exact step failed in the log box.'
+            : 'Choose a Root Cause option first.'
+      },
+      {
+        label: 'Safe resolution step',
+        passed: actionPass,
+        detail: actionPass
+          ? 'Correct, safe fix chosen.'
+          : selectedActionId
+            ? 'That action is either unsafe or will not solve the root cause.'
+            : 'Choose a Fix Action option first.'
+      }
+    ];
+    const passedCount = (causePass ? 1 : 0) + (actionPass ? 1 : 0);
+    return {
+      allPassed: causePass && actionPass,
+      passedCount,
+      totalCount: 2,
+      results
+    };
+  }
+
+  function evaluateDataAuditChallenge(challenge, selectedRowIds, selectedRuleId) {
+    const chosenSet = new Set(Array.isArray(selectedRowIds) ? selectedRowIds : []);
+    const expectedSet = new Set(challenge.badRowIds);
+
+    let hits = 0;
+    let falsePositives = 0;
+    chosenSet.forEach((id) => {
+      if (expectedSet.has(id)) hits += 1;
+      else falsePositives += 1;
+    });
+
+    const rowsPass = hits === expectedSet.size && falsePositives === 0;
+    const rulePass = selectedRuleId === challenge.correctRuleId;
+
+    const results = [
+      {
+        label: `Flagged broken rows (${hits}/${expectedSet.size} caught, ${falsePositives} false flags)`,
+        passed: rowsPass,
+        detail: rowsPass
+          ? 'Every broken row flagged accurately with zero clean rows marked.'
+          : `Click the exact rows with errors (${expectedSet.size} bad rows total).`
+      },
+      {
+        label: 'Preventative spreadsheet rule',
+        passed: rulePass,
+        detail: rulePass
+          ? 'Selected the exact audit rule that stops future mistakes.'
+          : 'Pick the preventative rule that prevents this mistake automatically.'
+      }
+    ];
+
+    const rowRatio = Math.max(0, (hits - falsePositives * 0.5) / Math.max(1, expectedSet.size));
+    const passedCount = (rowsPass ? 1 : 0) + (rulePass ? 1 : 0);
+    return {
+      allPassed: rowsPass && rulePass,
+      passedCount,
+      totalCount: 2,
+      partialRatio: rowRatio * 0.6 + (rulePass ? 0.4 : 0),
+      results
+    };
+  }
+
+  function evaluateQaSpotterChallenge(challenge, selectedDefectIds) {
+    const chosenSet = new Set(Array.isArray(selectedDefectIds) ? selectedDefectIds : []);
+    const expectedSet = new Set(challenge.correctDefectIds);
+
+    let hits = 0;
+    let falseAlarms = 0;
+    chosenSet.forEach((id) => {
+      if (expectedSet.has(id)) hits += 1;
+      else falseAlarms += 1;
+    });
+
+    const allCaught = hits === expectedSet.size;
+    const noFalse = falseAlarms === 0;
+
+    const results = [
+      {
+        label: `Real bugs spotted (${hits}/${expectedSet.size})`,
+        passed: allCaught,
+        detail: allCaught ? 'Found every real defect on the screen.' : `Spot all ${expectedSet.size} real user bugs.`
+      },
+      {
+        label: `Avoided false alarms (${falseAlarms} decoy flags)`,
+        passed: noFalse,
+        detail: noFalse ? 'Zero false alarms reported.' : 'Uncheck non-bug decoy items.'
+      }
+    ];
+
+    const ratio = Math.max(0, (hits - falseAlarms * 0.5) / Math.max(1, expectedSet.size));
+    const passedCount = (allCaught ? 1 : 0) + (noFalse ? 1 : 0);
+    return {
+      allPassed: allCaught && noFalse,
+      passedCount,
+      totalCount: 2,
+      partialRatio: ratio,
+      results
+    };
+  }
+
   SP.Evaluator = {
     deepEqual,
     evaluateJsChallenge,
     evaluateSqlChallenge,
     evaluateUiChallenge,
-    evaluateSysChallenge
+    evaluateSysChallenge,
+    evaluateHelpdeskChallenge,
+    evaluateDataAuditChallenge,
+    evaluateQaSpotterChallenge
   };
 })(window);

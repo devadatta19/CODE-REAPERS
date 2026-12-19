@@ -3,46 +3,521 @@
 
   const SP = (global.SkillPramaan = global.SkillPramaan || {});
 
+  const PATH_META = {
+    nocode: {
+      id: 'nocode',
+      name: 'Non-Coding IT, Polytechnic & Support',
+      shortName: 'Non-Coding IT',
+      badge: 'Zero Code Needed',
+      tagline: 'For IT Helpdesk, Office Data Ops, Manual Testing & Polytechnic/ITI learners',
+      tracks: ['it_helpdesk', 'data_audit', 'qa_spotter', 'soft_skills']
+    },
+    coding: {
+      id: 'coding',
+      name: 'Coding & Web Builder',
+      shortName: 'Coding Tech',
+      badge: 'Code & SQL',
+      tagline: 'For Web Developers, Data/SQL Analysts & Backend Builders',
+      tracks: ['js_debug', 'data_sql', 'ui_fix', 'sys_logic']
+    }
+  };
+
   const TRACK_META = {
+    // Coding Path Tracks
     js_debug: {
       id: 'js_debug',
+      path: 'coding',
       name: 'JS & Logic Debugging',
       shortName: 'JS Debugging',
-      badge: 'Code Workbench',
-      description: 'Fixing real-world bugs, boundary conditions, and data mutation traps.'
+      badge: 'Code Fix',
+      description: 'Fixing real-world bugs, boundary checks, and data traps.'
     },
     data_sql: {
       id: 'data_sql',
-      name: 'Data & Query Thinking',
+      path: 'coding',
+      name: 'Data & SQL Thinking',
       shortName: 'Data & SQL',
-      badge: 'Live SQL Table',
-      description: 'Repairing broken filters, operator precedence, and group aggregations.'
+      badge: 'SQL Table',
+      description: 'Repairing broken filters, rules, and summary queries.'
     },
     ui_fix: {
       id: 'ui_fix',
-      name: 'UI & Accessibility Repair',
-      shortName: 'UI & A11y',
-      badge: 'Live Preview Lab',
-      description: 'Fixing color contrast, screen-reader labels, and 320px mobile overflow.'
+      path: 'coding',
+      name: 'UI & Mobile Accessibility',
+      shortName: 'UI & Mobile',
+      badge: 'Live Screen',
+      description: 'Fixing readability, labels, and narrow 320px phone layouts.'
     },
     sys_logic: {
       id: 'sys_logic',
+      path: 'coding',
       name: 'System & Edge-Case Design',
       shortName: 'System Logic',
-      badge: 'Incident Lab',
-      description: 'Ordering safe recovery pipelines and selecting failure guards.'
+      badge: 'Flow Order',
+      description: 'Ordering safe recovery steps and picking failure guards.'
+    },
+
+    // Non-Coding IT & Polytechnic Path Tracks
+    it_helpdesk: {
+      id: 'it_helpdesk',
+      path: 'nocode',
+      name: 'IT Helpdesk & Troubleshooting',
+      shortName: 'IT Helpdesk',
+      badge: 'Ticket Triage',
+      description: 'Diagnosing Wi-Fi, login, printer, and system faults from real clues.'
+    },
+    data_audit: {
+      id: 'data_audit',
+      path: 'nocode',
+      name: 'Spreadsheet & Data Audit',
+      shortName: 'Data Audit',
+      badge: 'Table Check',
+      description: 'Spotting wrong totals, duplicate entries, and missing records in tables.'
+    },
+    qa_spotter: {
+      id: 'qa_spotter',
+      path: 'nocode',
+      name: 'Manual QA Bug Spotter',
+      shortName: 'Manual QA',
+      badge: 'Screen Check',
+      description: 'Inspecting real app screens to catch visual and user mistakes.'
+    },
+    soft_skills: {
+      id: 'soft_skills',
+      path: 'nocode',
+      name: 'Workplace Soft Skills',
+      shortName: 'Soft Skills',
+      badge: 'Team & Client',
+      description: 'Handling customer calls, urgent escalations, and clear team updates.'
     }
   };
 
   const TIER_LABELS = {
-    1: { level: 1, name: 'Tier 1 · Foundation', short: 'Foundation', badgeClass: 'badge-warning' },
-    2: { level: 2, name: 'Tier 2 · Applied', short: 'Applied', badgeClass: 'badge-primary' },
-    3: { level: 3, name: 'Tier 3 · Production', short: 'Production', badgeClass: 'badge-success' }
+    1: { level: 1, name: 'Tier 1 · Starter', short: 'Starter', badgeClass: 'badge-warning' },
+    2: { level: 2, name: 'Tier 2 · Job-Ready', short: 'Job-Ready', badgeClass: 'badge-primary' },
+    3: { level: 3, name: 'Tier 3 · Pro', short: 'Pro', badgeClass: 'badge-success' }
   };
 
   const CHALLENGES = [
     // =========================================================================
-    // TRACK 1: JS & LOGIC DEBUGGING
+    // PATH A: NON-CODING IT, POLYTECHNIC & OFFICE OPERATIONS (12 CHALLENGES)
+    // =========================================================================
+
+    // --- Track: it_helpdesk ---
+    {
+      id: 'hd_t1_wifi_dns',
+      track: 'it_helpdesk',
+      tier: 1,
+      parSec: 70,
+      title: 'Fix "No Internet" Ticket in Office Lab',
+      projectBadge: 'Resolved Office DNS Network Outage Ticket',
+      scenario: 'A college computer lab user says "Chrome cannot open any website, even though Wi-Fi shows Connected." Check the IT log clues below.',
+      requirements: [
+        'Read the diagnostic log box carefully.',
+        'Select the true Root Cause (why websites fail while Wi-Fi works).',
+        'Select the fastest Fix Action to verify and solve it.'
+      ],
+      hint: 'Ping to 8.8.8.8 (raw IP) succeeded, but google.com (website name) failed—that always points to DNS name lookup failure.',
+      logs: [
+        'Wi-Fi Signal: Connected (4/4 bars)',
+        'ping 127.0.0.1 -> Reply in 1ms (Device network card OK)',
+        'ping 8.8.8.8   -> Reply in 24ms (Internet reach OK)',
+        'ping google.com -> Error: Could not resolve host name'
+      ],
+      causes: [
+        { id: 'broken_cable', label: 'The Wi-Fi router is unplugged from power.' },
+        { id: 'dns_fail', label: 'DNS lookup failed—the PC can reach IP addresses (8.8.8.8) but cannot translate website names.' },
+        { id: 'bad_ram', label: 'The laptop RAM or hard disk is full.' }
+      ],
+      actions: [
+        { id: 'reinstall_os', label: 'Format and reinstall Windows/macOS completely.' },
+        { id: 'switch_dns', label: 'Flush DNS cache and switch network DNS to 8.8.8.8 / 1.1.1.1, then re-test browser.' },
+        { id: 'buy_router', label: 'Ask the user to buy a new router.' }
+      ],
+      correctCauseId: 'dns_fail',
+      correctActionId: 'switch_dns'
+    },
+    {
+      id: 'hd_t2_printer_spool',
+      track: 'it_helpdesk',
+      tier: 2,
+      parSec: 85,
+      title: 'Unblock Stuck Hospital Billing Printer Queue',
+      projectBadge: 'Fixed Stuck Hospital Print Spooler Queue',
+      scenario: 'At a clinic billing counter, 18 patient receipts are stuck on "Printing..." and nothing prints—even after restarting the printer.',
+      requirements: [
+        'Inspect the helpdesk logs from the clinic PC.',
+        'Pick the real cause keeping all 18 jobs blocked.',
+        'Pick the clean safe fix that clears the jam without breaking Windows.'
+      ],
+      hint: 'Restarting the printer does not clear a corrupted print job stuck inside the PC Print Spooler service.',
+      logs: [
+        'Printer Power: ON · Paper: Full · USB Cable: Connected',
+        'Job #1 (84 MB corrupted PDF): Status = "Error - Printing"',
+        'Jobs #2 to #18: Status = "Waiting in Queue"',
+        'Restarted physical printer -> Still stuck on Job #1'
+      ],
+      causes: [
+        { id: 'spooler_jam', label: 'A corrupted Job #1 is stuck inside the PC Print Spooler queue, blocking all jobs behind it.' },
+        { id: 'no_ink', label: 'The printer ran out of ink on Job #2.' },
+        { id: 'bad_monitor', label: 'The billing clerk’s monitor brightness is too low.' }
+      ],
+      actions: [
+        { id: 'clear_spool', label: 'Stop Print Spooler service, clear stuck queue files, restart Print Spooler, and print a 1-page test.' },
+        { id: 'unplug_pc', label: 'Pull the PC power plug 5 times in a row.' },
+        { id: 'send_more', label: 'Click Print 10 more times to push Job #1 out.' }
+      ],
+      correctCauseId: 'spooler_jam',
+      correctActionId: 'clear_spool'
+    },
+    {
+      id: 'hd_t3_phish_lockout',
+      track: 'it_helpdesk',
+      tier: 3,
+      parSec: 100,
+      title: 'Triage Suspicious Account Lockout & Login Alert',
+      projectBadge: 'Contained Phishing Account Lockout Incident',
+      scenario: 'An employee calls saying "My email locked me out after 10 login alerts from an unknown city at 3 AM, and I clicked a payroll reset link yesterday."',
+      requirements: [
+        'Evaluate the security risk from the IT audit log.',
+        'Identify the true root cause of the lockout.',
+        'Choose the immediate containment action before unlocking the account.'
+      ],
+      hint: 'Clicking an unknown payroll link followed by 3 AM login failures from another city signals a stolen password—never unlock without revoking sessions & resetting credentials first.',
+      logs: [
+        '03:12 AM: 12 failed logins from IP 185.x.x.x (Foreign Proxy)',
+        '03:14 AM: Account auto-locked by Brute-Force Guard',
+        'Yesterday 04:40 PM: User opened "payro11-update.xyz" link in email'
+      ],
+      causes: [
+        { id: 'caps_lock', label: 'The employee simply left Caps Lock turned on.' },
+        { id: 'phish_compromise', label: 'Credentials were likely stolen via phishing and an attacker is trying automated logins.' },
+        { id: 'slow_wifi', label: 'Office Wi-Fi dropped packets during lunch.' }
+      ],
+      actions: [
+        { id: 'just_unlock', label: 'Unlock the account immediately and tell them to keep the same password.' },
+        { id: 'contain_reset', label: 'Revoke active sessions, force password reset + enable 2FA, verify clean device, then unlock.' },
+        { id: 'delete_inbox', label: 'Delete their entire email account permanently without checking.' }
+      ],
+      correctCauseId: 'phish_compromise',
+      correctActionId: 'contain_reset'
+    },
+
+    // --- Track: data_audit (Interactive Clickable Table!) ---
+    {
+      id: 'da_t1_invoice_math',
+      track: 'data_audit',
+      tier: 1,
+      parSec: 75,
+      title: 'Spot Wrong Totals & Missing IDs in Store Sheet',
+      projectBadge: 'Audited Store Sales Sheet for Billing Accuracy',
+      scenario: 'Before sending today’s shop bill sheet to accounts, click EVERY row below that has a billing mistake, then pick the rule that catches it.',
+      requirements: [
+        'Click rows in the table where Qty × Price does NOT equal Total, OR Invoice ID is missing.',
+        'Select the best spreadsheet rule to prevent this error automatically.'
+      ],
+      hint: 'Check rows carefully: Row #2 has Qty 3 × ₹150 = ₹450 (not ₹350!), and Row #4 is missing its Invoice ID.',
+      columns: ['Row', 'Invoice', 'Item', 'Qty', 'Price', 'Total'],
+      rows: [
+        { id: 'r1', values: ['#1', 'INV-101', 'Notebook', '2', '₹100', '₹200'] },
+        { id: 'r2', values: ['#2', 'INV-102', 'USB Mouse', '3', '₹150', '₹350'] },
+        { id: 'r3', values: ['#3', 'INV-103', 'Pen Pack', '5', '₹20', '₹100'] },
+        { id: 'r4', values: ['#4', '(BLANK)', 'Folder', '4', '₹50', '₹200'] },
+        { id: 'r5', values: ['#5', 'INV-105', 'Stapler', '1', '₹180', '₹180'] }
+      ],
+      badRowIds: ['r2', 'r4'],
+      ruleQuestion: 'Which spreadsheet setup prevents manual total typos and blank IDs?',
+      ruleOptions: [
+        { id: 'manual_color', label: 'Ask staff to type totals faster by hand.' },
+        { id: 'formula_req', label: 'Lock Total to =Qty*Price formula and add Data Validation so Invoice cannot be blank.' },
+        { id: 'delete_col', label: 'Remove the Qty column so nobody checks the math.' }
+      ],
+      correctRuleId: 'formula_req'
+    },
+    {
+      id: 'da_t2_duplicates',
+      track: 'data_audit',
+      tier: 2,
+      parSec: 90,
+      title: 'Catch Duplicate Payouts & Impossible Dates in Sheet',
+      projectBadge: 'Prevented Duplicate Stipend Payouts in Ops Sheet',
+      scenario: 'A scholarship stipend sheet is ready for bank transfer. Click ALL rows that are unsafe to pay (duplicates or impossible negative/future errors).',
+      requirements: [
+        'Find the duplicate Transaction Ref (paid twice!) AND any row with negative stipend amount.',
+        'Pick the verification check to run before releasing bank transfers.'
+      ],
+      hint: 'Check Ref TX-502 (appears on both #2 and #4!) and Row #5 where Amount is ₹-500.',
+      columns: ['Row', 'Ref', 'Beneficiary', 'Month', 'Amount'],
+      rows: [
+        { id: 'r1', values: ['#1', 'TX-501', 'Learner A', 'Nov-2026', '₹2,000'] },
+        { id: 'r2', values: ['#2', 'TX-502', 'Learner B', 'Nov-2026', '₹2,000'] },
+        { id: 'r3', values: ['#3', 'TX-503', 'Learner C', 'Nov-2026', '₹2,500'] },
+        { id: 'r4', values: ['#4', 'TX-502', 'Learner B', 'Nov-2026', '₹2,000'] },
+        { id: 'r5', values: ['#5', 'TX-504', 'Learner D', 'Nov-2026', '₹-500'] }
+      ],
+      badRowIds: ['r2', 'r4', 'r5'],
+      ruleQuestion: 'Before exporting to the bank portal, which two checks stop duplicate & negative payouts?',
+      ruleOptions: [
+        { id: 'dup_plus_range', label: 'Highlight duplicate Ref IDs + enforce Amount > 0 rule before approving.' },
+        { id: 'sort_name', label: 'Sort alphabetically by Learner name and send immediately.' },
+        { id: 'hide_neg', label: 'Hide negative rows with white font color.' }
+      ],
+      correctRuleId: 'dup_plus_range'
+    },
+    {
+      id: 'da_t3_reconcile',
+      track: 'data_audit',
+      tier: 3,
+      parSec: 105,
+      title: 'Reconcile Mismatched Warehouse Stock Ledger',
+      projectBadge: 'Reconciled Warehouse Inventory Discrepancy',
+      scenario: 'Daily warehouse check: Opening + Received - Dispatched must equal Closing Stock. Click EVERY row where stock math fails or Closing is negative.',
+      requirements: [
+        'Verify Opening + Received - Dispatched == Closing on each item row.',
+        'Flag every row that mismatches or reports impossible negative stock.',
+        'Choose the correct audit action.'
+      ],
+      hint: 'Check Row #2 (20 + 10 - 5 = 25, but Closing says 15!) and Row #4 (10 + 0 - 12 = -2 negative stock!).',
+      columns: ['Row', 'SKU', 'Opening', 'Received', 'Dispatched', 'Closing'],
+      rows: [
+        { id: 'r1', values: ['#1', 'KIT-A', '50', '20', '30', '40'] },
+        { id: 'r2', values: ['#2', 'KIT-B', '20', '10', '5', '15'] },
+        { id: 'r3', values: ['#3', 'KIT-C', '100', '0', '25', '75'] },
+        { id: 'r4', values: ['#4', 'KIT-D', '10', '0', '12', '-2'] }
+      ],
+      badRowIds: ['r2', 'r4'],
+      ruleQuestion: 'What should the operations analyst do when a ledger mismatch & negative stock appear?',
+      ruleOptions: [
+        { id: 'edit_blind', label: 'Secretly change -2 to 0 so the report looks clean.' },
+        { id: 'freeze_count', label: 'Hold dispatch for KIT-B & KIT-D, check physical bin count + unlogged receipts, and log an audit note.' },
+        { id: 'delete_rows', label: 'Delete KIT-B and KIT-D from the spreadsheet.' }
+      ],
+      correctRuleId: 'freeze_count'
+    },
+
+    // --- Track: qa_spotter (Manual QA Visual Screen Inspection!) ---
+    {
+      id: 'qa_t1_checkout',
+      track: 'qa_spotter',
+      tier: 1,
+      parSec: 75,
+      title: 'Inspect Mobile Fee Checkout Screen for Bugs',
+      projectBadge: 'Completed Manual QA Sign-off on Fee Checkout Screen',
+      scenario: 'Look at the live phone checkout screen preview on the left. Act like a QA tester and select ONLY the real bugs visible on this screen.',
+      requirements: [
+        'Examine the rendered checkout card carefully.',
+        'Check all 3 real user bugs (ignore the 2 false-alarm decoys).'
+      ],
+      hint: 'Look at: (1) total math `₹500 + ₹50 = ₹999`, (2) tiny unreadable gray Pay button, and (3) typo in the warning message.',
+      previewHtml: `
+        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#ffffff;max-width:300px;font-family:sans-serif;">
+          <div style="font-weight:700;font-size:15px;color:#0f172a;margin-bottom:8px;">Exam Fee Checkout</div>
+          <div style="font-size:13px;color:#334155;display:flex;justify-content:space-between;"><span>Exam Fee</span><span>₹500</span></div>
+          <div style="font-size:13px;color:#334155;display:flex;justify-content:space-between;margin-top:4px;"><span>Portal Fee</span><span>₹50</span></div>
+          <hr style="border:none;border-top:1px solid #e2e8f0;margin:8px 0;" />
+          <div style="font-weight:800;font-size:14px;color:#0f172a;display:flex;justify-content:space-between;"><span>Total Payable</span><span>₹999</span></div>
+          <p style="font-size:11px;color:#b91c1c;margin:8px 0;">Note: Paymnet cannot be refuned.</p>
+          <div style="background:#f1f5f9;color:#cbd5e1;font-size:9px;padding:4px 8px;border-radius:4px;text-align:center;">Pay Now</div>
+        </div>
+      `,
+      defects: [
+        { id: 'wrong_math', label: 'Wrong Total Calculation: ₹500 + ₹50 shows ₹999 instead of ₹550.' },
+        { id: 'low_contrast_btn', label: 'Unreadable Pay Now button: light gray text on light background & tiny 9px size.' },
+        { id: 'spelling_typo', label: 'Spelling mistakes in notice ("Paymnet" and "refuned").' },
+        { id: 'decoy_currency', label: 'Bug: Uses ₹ Rupees instead of USD $.' },
+        { id: 'decoy_title', label: 'Bug: Heading "Exam Fee Checkout" is missing.' }
+      ],
+      correctDefectIds: ['wrong_math', 'low_contrast_btn', 'spelling_typo']
+    },
+    {
+      id: 'qa_t2_form_ux',
+      track: 'qa_spotter',
+      tier: 2,
+      parSec: 90,
+      title: 'Audit Rural Scholarship Form Before Launch',
+      projectBadge: 'Caught Critical UX Blockers on Scholarship Form',
+      scenario: 'Inspect the live mobile form preview. Flag ONLY the real defects that block students from submitting safely.',
+      requirements: [
+        'Inspect inputs, button text, and layout inside the preview box.',
+        'Check ONLY the 3 real defects present on this screen.'
+      ],
+      hint: 'Check: (1) Password/Aadhaar-style sensitive field is visible plain text instead of masked or clear, wait—look at the actual preview: (1) Confirm button is clipped off/disabled text says "Submit" vs missing Phone label, (2) Date of birth asks "MM/DD" confusion or "Enter Email" inside Phone box, (3) Submit button overflows right edge!',
+      previewHtml: `
+        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#ffffff;width:290px;overflow:hidden;font-family:sans-serif;">
+          <div style="font-weight:700;font-size:15px;color:#0f172a;margin-bottom:8px;">Scholarship Apply</div>
+          <label style="font-size:12px;font-weight:700;color:#334155;display:block;">Phone Number</label>
+          <input type="text" value="Enter your email address" readonly style="width:100%;padding:8px;border:1px solid #94a3b8;border-radius:6px;margin:4px 0 8px 0;font-size:12px;color:#64748b;" />
+          <div style="font-size:11px;color:#047857;margin-bottom:8px;">* All fields are optional, leave blank if unsure</div>
+          <button type="button" style="width:360px;padding:10px;background:#4338ca;color:#ffffff;border:none;border-radius:6px;font-weight:700;text-align:right;">Submit Application →</button>
+        </div>
+      `,
+      defects: [
+        { id: 'wrong_placeholder', label: 'Wrong placeholder/hint: "Phone Number" box asks to "Enter your email address".' },
+        { id: 'button_overflow', label: 'Submit button is wider than the 290px card (360px), cutting off its text on mobile.' },
+        { id: 'confusing_required', label: 'Misleading note says "* All fields are optional" on a mandatory application.' },
+        { id: 'decoy_color', label: 'Bug: Card background is white instead of neon yellow.' },
+        { id: 'decoy_heading', label: 'Bug: Form has no title heading.' }
+      ],
+      correctDefectIds: ['wrong_placeholder', 'button_overflow', 'confusing_required']
+    },
+    {
+      id: 'qa_t3_status_bug',
+      track: 'qa_spotter',
+      tier: 3,
+      parSec: 100,
+      title: 'Spot Contradictory Payment Status & Security Leak',
+      projectBadge: 'Prevented Production Payment UI Leak in QA Review',
+      scenario: 'A junior pushed a new Ticket Confirmation screen. Inspect the preview carefully—find the 3 serious functional/trust bugs before users see it.',
+      requirements: [
+        'Examine status badge vs action message, fee state, and sensitive info display.',
+        'Select ONLY the 3 real production defects.'
+      ],
+      hint: 'Look closely: Badge says "PAYMENT FAILED" while heading says "Ticket Confirmed!", card prints full 16-digit card/OTP info, and "Download Ticket" button shows "0 MB · Coming 2022".',
+      previewHtml: `
+        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#ffffff;max-width:300px;font-family:sans-serif;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:14px;color:#047857;">Ticket Confirmed!</strong>
+            <span style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:2px 6px;border-radius:99px;font-size:10px;font-weight:700;">PAYMENT FAILED</span>
+          </div>
+          <div style="font-size:12px;color:#334155;margin-bottom:6px;">Passenger: BLIND-USER-09 · Seat B4</div>
+          <div style="font-size:11px;background:#f8fafc;padding:6px;border-radius:6px;color:#475569;margin-bottom:8px;">Debug Card: 4111-2222-3333-4444 · CVV: 842</div>
+          <button type="button" style="width:100%;padding:9px;background:#0f172a;color:#ffffff;border:none;border-radius:6px;font-size:12px;font-weight:700;">Download Pass (Error: null)</button>
+        </div>
+      `,
+      defects: [
+        { id: 'contradict_status', label: 'Contradictory State: Says "Ticket Confirmed!" in green while badge says "PAYMENT FAILED".' },
+        { id: 'cvv_leak', label: 'Security Leak: Raw Debug Card number and CVV (842) are printed openly on screen.' },
+        { id: 'broken_btn_label', label: 'Broken CTA Label: Button displays raw code text "(Error: null)".' },
+        { id: 'decoy_seat', label: 'Bug: Seat number B4 uses a letter and digit.' },
+        { id: 'decoy_blind', label: 'Bug: Passenger uses anonymized ID BLIND-USER-09.' }
+      ],
+      correctDefectIds: ['contradict_status', 'cvv_leak', 'broken_btn_label']
+    },
+
+    // --- Track: soft_skills (Workplace Soft Skills & Escalation — Reuses Sys Pipeline/Guard!) ---
+    {
+      id: 'ss_t1_angry_caller',
+      track: 'soft_skills',
+      tier: 1,
+      parSec: 70,
+      title: 'Handle an Upset User Whose Fee Receipt Didn’t Arrive',
+      projectBadge: 'Handled High-Stress Support Escalation Calmly',
+      scenario: 'A panicked student calls the helpdesk 2 hours before their exam deadline because their money was deducted, but no receipt arrived yet.',
+      requirements: [
+        'Arrange the 4 support response steps in the calmest, most helpful order.',
+        'Pick the professional sentence that builds trust without making false promises.'
+      ],
+      hint: 'Acknowledge feelings first → gather Transaction ID cleanly → check system status → give an exact honest follow-up timeline.',
+      steps: [
+        { id: 'give_eta', text: 'Explain exact status honestly and promise a concrete follow-up time (e.g., within 15 mins)' },
+        { id: 'check_log', text: 'Check payment gateway status using the reference number' },
+        { id: 'empathy', text: 'Listen calmly, acknowledge their deadline stress, and assure them you are looking into it' },
+        { id: 'ask_ref', text: 'Politely ask for their Transaction Reference ID and registered email/phone' }
+      ],
+      correctOrder: ['empathy', 'ask_ref', 'check_log', 'give_eta'],
+      guardQuestion: 'Which reply sounds most professional and helpful to the stressed student?',
+      guardOptions: [
+        {
+          id: 'blame_user',
+          label: '"Why did you pay so late? It is your internet fault, call your bank and stop calling here."',
+          consequence: 'Poor Service: Blaming the user escalates anger and creates formal complaints.'
+        },
+        {
+          id: 'clear_empathy',
+          label: '"I completely understand the deadline stress. Please share your Transaction ID—I will check the payment log right now and update you within 15 minutes."',
+          consequence: 'Strong Soft Skills: Calm empathy, clear next action, and realistic time expectation.'
+        },
+        {
+          id: 'fake_promise',
+          label: '"Don’t worry, I guarantee 100% your money is refunded in 2 seconds," without checking.',
+          consequence: 'Broken Trust: Making unverified promises causes worse backlash when bank timelines differ.'
+        }
+      ],
+      correctGuardId: 'clear_empathy'
+    },
+    {
+      id: 'ss_t2_bug_escalation',
+      track: 'soft_skills',
+      tier: 2,
+      parSec: 85,
+      title: 'Escalate a Critical Login Outage to Senior Team',
+      projectBadge: 'Wrote Clear, Actionable Incident Escalation Report',
+      scenario: 'Scores of students suddenly cannot log into the portal 30 minutes before an exam. You are on frontline IT support and need the engineering team to act fast.',
+      requirements: [
+        'Order the 4 escalation steps so engineers can fix the bug in minutes.',
+        'Pick the clearest escalation message (not vague panic!).'
+      ],
+      hint: 'Verify if multiple users are affected → collect exact error message/time/browser → summarize impact clearly → escalate with reproducible steps.',
+      steps: [
+        { id: 'send_report', text: 'Send crisp summary (who is affected, exact error, steps tried) to on-call engineer' },
+        { id: 'verify_scope', text: 'Confirm if multiple users/networks see the same failure (not just 1 PC)' },
+        { id: 'capture_proof', text: 'Capture exact error text, screenshot, timestamp, and affected URL' },
+        { id: 'notify_users', text: 'Post a calm status notice so users stop flooding retries while engineers fix it' }
+      ],
+      correctOrder: ['verify_scope', 'capture_proof', 'send_report', 'notify_users'],
+      guardQuestion: 'Which Slack/ticket escalation message gets the fastest fix from senior engineers?',
+      guardOptions: [
+        {
+          id: 'vague_panic',
+          label: '"URGENT SITE DOWN FIX NOW EVERYTHING BROKEN!!!"',
+          consequence: 'Slows Recovery: Engineers waste 15 minutes asking what broke, which URL, and what error appeared.'
+        },
+        {
+          id: 'structured_bug',
+          label: '"P1 Login Outage (since 11:25 AM): ~40 users on /login get HTTP 502 after clicking Sign In. Tested on Chrome & Mobile 4G. Screenshot + logs attached."',
+          consequence: 'Pro Communication: Actionable facts let engineers pinpoint the server issue immediately.'
+        },
+        {
+          id: 'ignore_silent',
+          label: 'Wait 1 hour to see if it fixes itself before telling anyone.',
+          consequence: 'Exam Disaster: Students miss the window while no engineer knows there is an outage.'
+        }
+      ],
+      correctGuardId: 'structured_bug'
+    },
+    {
+      id: 'ss_t3_own_mistake',
+      track: 'soft_skills',
+      tier: 3,
+      parSec: 95,
+      title: 'Own Up & Fix an Accidental Data Deletion at Work',
+      projectBadge: 'Demonstrated Integrity & Team Ownership Under Pressure',
+      scenario: 'During afternoon data cleanup, you accidentally deleted 50 active trainee rows from the shared sheet/table. Nobody noticed yet, and your lead will check at 5 PM.',
+      requirements: [
+        'Arrange the 4 recovery & communication steps in the highest-integrity order.',
+        'Pick the response that shows ownership and protects the team.'
+      ],
+      hint: 'Stop further edits immediately → check Version History / backups to recover → inform your team lead honestly with the recovery status → add a safeguard so it cannot happen again.',
+      steps: [
+        { id: 'add_guard', text: 'Propose a checklist or protected-sheet permission so accidental deletes cannot repeat' },
+        { id: 'stop_edits', text: 'Pause all edits immediately so backups/version history are not overwritten' },
+        { id: 'inform_lead', text: 'Inform your team lead immediately with exact impact and recovery plan' },
+        { id: 'check_backup', text: 'Locate Version History / daily backup and verify all 50 rows can be restored' }
+      ],
+      correctOrder: ['stop_edits', 'check_backup', 'inform_lead', 'add_guard'],
+      guardQuestion: 'How should you communicate this mistake to your team lead?',
+      guardOptions: [
+        {
+          id: 'hide_it',
+          label: 'Say nothing and blame a software glitch if someone asks next week.',
+          consequence: 'Zero Trust: Hiding mistakes destroys team credibility and leaves broken data unnoticed.'
+        },
+        {
+          id: 'own_and_recover',
+          label: '"I accidentally removed 50 rows during cleanup at 3:10 PM. I paused edits, verified they are intact in Version History, and am ready to restore them now—plus add sheet protection."',
+          consequence: 'High Integrity & Leadership: Honest ownership paired with a tested recovery solution.'
+        },
+        {
+          id: 'quit_chat',
+          label: 'Go offline and turn off your phone until tomorrow.',
+          consequence: 'Severe Impact: Blocks teammates from restoring data before the 5 PM deadline.'
+        }
+      ],
+      correctGuardId: 'own_and_recover'
+    },
+
+    // =========================================================================
+    // PATH B: CODING & WEB BUILDER (12 CHALLENGES)
     // =========================================================================
     {
       id: 'js_t1_cashback',
@@ -50,6 +525,7 @@
       tier: 1,
       parSec: 75,
       title: 'Fix the UPI Cashback Rounding Bug',
+      projectBadge: 'Fixed UPI Cashback Edge Cases with Unit Tests',
       scenario: 'A student wallet app gives 5% cashback on every valid UPI order. Right now small orders get ₹0, negative inputs break things, and large orders exceed the ₹100 cap.',
       requirements: [
         'If amount is not a finite number or amount <= 0, return 0.',
@@ -81,6 +557,7 @@
       tier: 2,
       parSec: 95,
       title: 'Repair the Checkout Payable Calculator',
+      projectBadge: 'Repaired E-Commerce Cart & Coupon Engine',
       scenario: 'Your e-commerce checkout crashes on certain carts, accidentally applies the SAVE10 coupon to every customer, and charges ₹40 delivery even when the cart is empty.',
       requirements: [
         'Handle empty or missing items safely by returning 0 (do not charge delivery on an empty cart).',
@@ -116,6 +593,7 @@
       tier: 3,
       parSec: 120,
       title: 'Fix Array Mutation & Duplicate Ranks in Leaderboard',
+      projectBadge: 'Built Immutability-Safe Contest Leaderboard',
       scenario: 'A national coding contest leaderboard shows duplicate students, reverses unexpectedly on tied scores, and silently mutates the caller’s original submissions array.',
       requirements: [
         'Do NOT mutate the input submissions array (keep the caller’s array untouched).',
@@ -172,16 +650,13 @@
         }
       ]
     },
-
-    // =========================================================================
-    // TRACK 2: DATA & QUERY THINKING (LIVE SQL TABLE ENGINE)
-    // =========================================================================
     {
       id: 'sql_t1_orders',
       track: 'data_sql',
       tier: 1,
       parSec: 70,
       title: 'Fix the Paid High-Value Orders Query',
+      projectBadge: 'Repaired Store SQL Order Filter Report',
       scenario: 'A campus store dashboard is accidentally showing CANCELLED orders because someone used OR instead of AND, and missed the ₹500 threshold and sorting.',
       requirements: [
         'Select columns: id, item, amount from orders.',
@@ -212,6 +687,7 @@
       tier: 2,
       parSec: 95,
       title: 'Fix Operator Precedence in Clinic Stock Alert',
+      projectBadge: 'Fixed Clinic Medicine Low-Stock SQL Query',
       scenario: 'A rural health clinic query alerts on healthy Antibiotics because AND runs before OR in SQL, and it forgets to exclude expired batches.',
       requirements: [
         'Select columns: sku, name, stock from inventory.',
@@ -241,6 +717,7 @@
       tier: 3,
       parSec: 115,
       title: 'Fix City Payout Aggregation & Threshold Filter',
+      projectBadge: 'Built Accurate City UPI Settlement SQL Rollup',
       scenario: 'A UPI settlement report is over-counting failed payments and showing tiny test cities below the ₹1,000 payout minimum.',
       requirements: [
         'Select city, COUNT(*) AS txns, SUM(amount) AS total from transactions.',
@@ -265,16 +742,13 @@
         { city: 'Mysuru', txns: 2, total: 1200 }
       ]
     },
-
-    // =========================================================================
-    // TRACK 3: UI & ACCESSIBILITY REPAIR (LIVE RENDERED DOM INSPECTOR)
-    // =========================================================================
     {
       id: 'ui_t1_contrast',
       track: 'ui_fix',
       tier: 1,
       parSec: 75,
       title: 'Fix Unreadable Contrast & Non-Semantic Button',
+      projectBadge: 'Shipped Sunlight-Readable Accessible Pay Button',
       scenario: 'Budget phone users in bright sunlight cannot read the Pay Now button, and keyboard/screen-reader users cannot press it because it is built with a <div>.',
       requirements: [
         'Change <div id="submit-btn"> into a real <button id="submit-btn" type="button"> element.',
@@ -297,6 +771,7 @@
       tier: 2,
       parSec: 95,
       title: 'Make Mobile Signup Accessible for Screen Readers',
+      projectBadge: 'Built Screen-Reader Friendly Mobile Signup Form',
       scenario: 'Visually impaired learners get stuck on this signup form: the input has no label, opens the full text keyboard instead of the phone keypad, and errors are not announced.',
       requirements: [
         'Add a visible <label for="phone-input"> element linked to #phone-input.',
@@ -318,6 +793,7 @@
       tier: 3,
       parSec: 110,
       title: 'Stop 320px Low-End Phone Horizontal Overflow',
+      projectBadge: 'Fixed 320px Budget-Phone Responsive Layout',
       scenario: 'On a ₹6,000 phone (320px wide), this course card pushes the Enroll button off-screen, clips the banner image, and leaves an empty alt attribute.',
       requirements: [
         'Fix #course-card width so it fits inside 320px without horizontal overflow (use width:100%;max-width:100%;box-sizing:border-box;).',
@@ -335,16 +811,13 @@
 </div>`,
       checks: ['no_320_overflow', 'img_alt_meaningful', 'flex_wraps']
     },
-
-    // =========================================================================
-    // TRACK 4: SYSTEM & EDGE-CASE DESIGN (PIPELINE + GUARD WORKBENCH)
-    // =========================================================================
     {
       id: 'sys_t1_offline_sync',
       track: 'sys_logic',
       tier: 1,
       parSec: 75,
       title: 'Design Safe 2G Offline Sync for Rural Clinic',
+      projectBadge: 'Architected Loss-Free 2G Clinic Offline Sync',
       scenario: 'A village health worker saves 30 patient forms offline. When weak 2G returns, last week’s buggy app deleted local forms before confirming the server saved them—losing data.',
       requirements: [
         'Arrange the 4 sync pipeline steps in the safest execution order.',
@@ -384,6 +857,7 @@
       tier: 2,
       parSec: 95,
       title: 'Prevent Double UPI Charges on Slow 3G Networks',
+      projectBadge: 'Designed Idempotent Double-Charge Payment Guard',
       scenario: 'During college fee payment, slow 3G causes students to tap "Pay ₹499" twice or refresh mid-request, charging their bank account twice.',
       requirements: [
         'Order the 5 payment flow steps from tap to verified confirmation.',
@@ -424,6 +898,7 @@
       tier: 3,
       parSec: 115,
       title: 'Survive 10,000 Simultaneous National Exam Submissions',
+      projectBadge: 'Architected 10k-Concurrent Queue Spike Handling',
       scenario: 'At 11:59 AM, 10,000 students submit their exam at the exact same second on a small college cloud server. Direct database writes lock up and return HTTP 504 crashes.',
       requirements: [
         'Order the 5 burst-handling steps to accept submissions smoothly without losing answers.',
@@ -460,6 +935,7 @@
     }
   ];
 
+  SP.PATH_META = PATH_META;
   SP.TRACK_META = TRACK_META;
   SP.TIER_LABELS = TIER_LABELS;
   SP.CHALLENGES = CHALLENGES;

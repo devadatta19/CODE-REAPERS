@@ -36,9 +36,17 @@
     let session = null;
     let hintRevealed = false;
     let lastEval = null;
+
+    // Track-specific draft state
     let editorDraft = '';
     let sysOrder = [];
     let sysGuardId = '';
+    let hdCauseId = '';
+    let hdActionId = '';
+    let auditFlaggedRows = [];
+    let auditRuleId = '';
+    let qaSelectedDefects = [];
+
     let proctor = null;
 
     function syncHeaderIntegrity(snap) {
@@ -71,6 +79,15 @@
     function loadChallengeInputs(ch) {
       hintRevealed = false;
       lastEval = null;
+      editorDraft = '';
+      sysOrder = [];
+      sysGuardId = '';
+      hdCauseId = '';
+      hdActionId = '';
+      auditFlaggedRows = [];
+      auditRuleId = '';
+      qaSelectedDefects = [];
+
       if (!ch) return;
       if (ch.track === 'js_debug') {
         editorDraft = ch.starterCode;
@@ -78,14 +95,13 @@
         editorDraft = ch.starterQuery;
       } else if (ch.track === 'ui_fix') {
         editorDraft = ch.starterHtml;
-      } else if (ch.track === 'sys_logic') {
+      } else if (ch.track === 'sys_logic' || ch.track === 'soft_skills') {
         sysOrder = ch.steps.map((s) => s.id);
-        sysGuardId = '';
       }
     }
 
-    function startAssessment() {
-      session = SP.Adaptive.createAdaptiveSession();
+    function startAssessment(pathId) {
+      session = SP.Adaptive.createAdaptiveSession(pathId || 'nocode');
       loadChallengeInputs(session.getActiveChallenge());
       mode = 'active';
       render();
@@ -106,12 +122,12 @@
       appApi.saveProfile(report);
       mode = 'report';
       syncHeaderIntegrity(null);
-      appApi.showToast(
-        presetType === 'strong'
-          ? 'Loaded sample Strong Builder assessment profile.'
-          : 'Loaded sample Emerging Learner assessment profile.',
-        'success'
-      );
+      const label = presetType === 'nocode'
+        ? 'Loaded Non-Coding IT demo profile.'
+        : presetType === 'strong'
+          ? 'Loaded Coding Pro demo profile.'
+          : 'Loaded Coding Beginner demo profile.';
+      appApi.showToast(label, 'success');
       render();
     }
 
@@ -134,8 +150,14 @@
         if (preview) {
           lastEval = SP.Evaluator.evaluateUiChallenge(ch, editorDraft, preview);
         }
-      } else if (ch.track === 'sys_logic') {
+      } else if (ch.track === 'sys_logic' || ch.track === 'soft_skills') {
         lastEval = SP.Evaluator.evaluateSysChallenge(ch, sysOrder, sysGuardId);
+      } else if (ch.track === 'it_helpdesk') {
+        lastEval = SP.Evaluator.evaluateHelpdeskChallenge(ch, hdCauseId, hdActionId);
+      } else if (ch.track === 'data_audit') {
+        lastEval = SP.Evaluator.evaluateDataAuditChallenge(ch, auditFlaggedRows, auditRuleId);
+      } else if (ch.track === 'qa_spotter') {
+        lastEval = SP.Evaluator.evaluateQaSpotterChallenge(ch, qaSelectedDefects);
       }
 
       renderResultsConsole();
@@ -156,7 +178,7 @@
         appApi.saveProfile(report);
         mode = 'report';
         syncHeaderIntegrity(null);
-        appApi.showToast('Assessment complete! Explainable Skill Card generated.', 'success');
+        appApi.showToast('Assessment complete! Explainable Skill Card ready.', 'success');
         render();
         return;
       }
@@ -175,7 +197,7 @@
       if (!lastEval) {
         consoleEl.innerHTML = `
           <div class="muted small">
-            Click <strong>Run Live Tests</strong> to verify your solution against hidden edge cases before submitting.
+            Click <strong>Check My Answer</strong> to see live feedback before moving to the next round.
           </div>
         `;
         return;
@@ -208,7 +230,7 @@
 
       consoleEl.innerHTML = `
         <div class="row-between">
-          <strong class="small">Live Verification Console</strong>
+          <strong class="small">Live Check Result</strong>
           ${summaryBadge}
         </div>
         ${rowsHtml}
@@ -218,74 +240,83 @@
 
     function renderIntro() {
       const existing = appApi.getProfile();
-      const tracksHtml = Object.values(SP.TRACK_META)
-        .map((t) => `
-          <div class="track-card">
-            <div class="row-between">
-              <strong>${escapeHtml(t.name)}</strong>
-              <span class="badge badge-primary">${escapeHtml(t.badge)}</span>
-            </div>
-            <p class="small muted">${escapeHtml(t.description)}</p>
-          </div>
-        `)
-        .join('');
 
       container.innerHTML = `
         <div class="stack-lg">
-          <div class="hero-grid">
-            <div class="card stack-md">
-              <span class="eyebrow">Tab 1 · Adaptive Skill Workbench</span>
-              <h1>Prove real skills—not memorized MCQ trivia.</h1>
-              <p class="muted">
-                Solve <strong>5 live hands-on engineering tasks</strong> (debugging JavaScript, repairing SQL queries,
-                fixing broken mobile UI accessibility, and designing edge-case safe systems). Difficulty automatically
-                adapts up or down after every round based on your accuracy, speed, and hint usage.
-              </p>
-
-              <div class="row-wrap">
-                <span class="badge badge-success">Copy-Paste Protected</span>
-                <span class="badge badge-primary">Tab-Switch Tracked</span>
-                <span class="badge">Runs Offline · Low-Data Ready</span>
+          <div class="card stack-md">
+            <div class="row-between">
+              <div class="stack-sm" style="gap:6px;">
+                <span class="eyebrow">Step 1 · Skill Check (No Marks Required)</span>
+                <h1>Prove what you can actually do—coding or non-coding.</h1>
+                <p class="muted">
+                  Pick the career path that fits you best. Each assessment runs <strong>5 short hands-on tasks</strong>
+                  that automatically get harder or easier based on your answers—never memorized textbook trivia.
+                </p>
               </div>
-
-              <div class="row-wrap" style="padding-top:4px;">
-                <button id="btn-start-assess" type="button" class="btn btn-primary">
-                  Start 5-Round Adaptive Assessment
-                </button>
-                ${existing ? `<button id="btn-view-last" type="button" class="btn">View Saved Score (${existing.overallScore}/100)</button>` : ''}
-              </div>
+              ${existing ? `<button id="btn-view-last" type="button" class="btn">View Saved Score (${existing.overallScore}/100)</button>` : ''}
             </div>
 
-            <div class="card-muted stack-md">
-              <div class="row-between">
-                <strong>How Adaptive Calibration Works</strong>
-                <span class="badge">~4 mins</span>
-              </div>
-              <ol class="spec-list small muted" style="padding-left:18px;">
-                <li><strong>Starts at Tier 2 (Applied)</strong> to avoid wasting your time on trivial basics.</li>
-                <li><strong>Solve fast &amp; clean (0 hints)</strong> → jumps straight to <strong>Tier 3 Production</strong>.</li>
-                <li><strong>Hit a blocker</strong> → steps safely to <strong>Tier 1 Foundation</strong> to locate exact gaps.</li>
-                <li><strong>Explainable Breakdown</strong> → shows <em>why</em> you earned every single point.</li>
-              </ol>
-
-              <div class="stack-sm" style="border-top:1px solid var(--border);padding-top:10px;">
-                <span class="xs muted" style="font-weight:700;">JUDGE QUICK-DEMO PRESETS (Instant Load)</span>
-                <div class="row-wrap">
-                  <button id="btn-preset-strong" type="button" class="btn btn-sm">Demo: Strong Builder</button>
-                  <button id="btn-preset-beginner" type="button" class="btn btn-sm">Demo: Emerging Learner</button>
+            <!-- Simple 2-Path Picker -->
+            <div class="path-picker-grid">
+              <div class="path-card path-card-highlight stack-md">
+                <div class="row-between">
+                  <span class="badge badge-success">Zero Coding Needed</span>
+                  <span class="xs muted">Polytechnic / ITI / Office IT</span>
                 </div>
+                <div class="stack-sm" style="gap:4px;">
+                  <h3>Non-Coding IT, Support &amp; Soft Skills</h3>
+                  <p class="small muted">
+                    For IT Helpdesk, Excel/Data Audit, Manual QA Bug Testing, and Workplace Communication roles.
+                  </p>
+                </div>
+                <div class="row-wrap xs">
+                  <span class="badge">IT Helpdesk</span>
+                  <span class="badge">Data Audit</span>
+                  <span class="badge">Manual QA</span>
+                  <span class="badge">Soft Skills</span>
+                </div>
+                <button id="btn-start-nocode" type="button" class="btn btn-primary" style="width:100%;">
+                  Start Non-Coding Assessment →
+                </button>
+              </div>
+
+              <div class="path-card stack-md">
+                <div class="row-between">
+                  <span class="badge badge-primary">Code &amp; SQL</span>
+                  <span class="xs muted">Web / Data / Backend</span>
+                </div>
+                <div class="stack-sm" style="gap:4px;">
+                  <h3>Coding &amp; Web Developer</h3>
+                  <p class="small muted">
+                    Fix live JavaScript checkout bugs, repair SQL data tables, fix mobile screens, and design safe systems.
+                  </p>
+                </div>
+                <div class="row-wrap xs">
+                  <span class="badge">JS Debugging</span>
+                  <span class="badge">Data &amp; SQL</span>
+                  <span class="badge">UI &amp; Mobile</span>
+                  <span class="badge">System Logic</span>
+                </div>
+                <button id="btn-start-coding" type="button" class="btn" style="width:100%;">
+                  Start Coding Assessment →
+                </button>
               </div>
             </div>
-          </div>
 
-          <div class="stack-sm">
-            <h3>4 Practical Skill Tracks Covered</h3>
-            <div class="track-grid">${tracksHtml}</div>
+            <div class="row-between" style="border-top:1px solid var(--border);padding-top:12px;">
+              <span class="xs muted">Anti-cheat active during test: copy-paste disabled, time tracked, tab switches logged.</span>
+              <div class="row-wrap">
+                <button id="btn-preset-nocode" type="button" class="btn btn-sm">Demo: Non-Coding IT</button>
+                <button id="btn-preset-beginner" type="button" class="btn btn-sm">Demo: Coding Learner</button>
+                <button id="btn-preset-strong" type="button" class="btn btn-sm">Demo: Coding Pro</button>
+              </div>
+            </div>
           </div>
         </div>
       `;
 
-      container.querySelector('#btn-start-assess').addEventListener('click', startAssessment);
+      container.querySelector('#btn-start-nocode').addEventListener('click', () => startAssessment('nocode'));
+      container.querySelector('#btn-start-coding').addEventListener('click', () => startAssessment('coding'));
       const viewLast = container.querySelector('#btn-view-last');
       if (viewLast) {
         viewLast.addEventListener('click', () => {
@@ -293,8 +324,9 @@
           render();
         });
       }
-      container.querySelector('#btn-preset-strong').addEventListener('click', () => loadPreset('strong'));
+      container.querySelector('#btn-preset-nocode').addEventListener('click', () => loadPreset('nocode'));
       container.querySelector('#btn-preset-beginner').addEventListener('click', () => loadPreset('beginner'));
+      container.querySelector('#btn-preset-strong').addEventListener('click', () => loadPreset('strong'));
     }
 
     function renderActive() {
@@ -322,17 +354,14 @@
           <div class="stack-sm">
             <div class="xs" style="font-weight:700;">Table: <code>${escapeHtml(ch.tableName)}</code> (${ch.rows.length} rows)</div>
             ${renderDataTable(ch.rows)}
-            <div class="xs" style="font-weight:700;margin-top:4px;">Expected Result Shape (${ch.expectedRows.length} rows):</div>
+            <div class="xs" style="font-weight:700;margin-top:4px;">Expected Result (${ch.expectedRows.length} rows):</div>
             ${renderDataTable(ch.expectedRows)}
           </div>
         `;
       } else if (ch.track === 'ui_fix') {
         leftExtraHtml = `
           <div class="stack-sm">
-            <div class="row-between">
-              <span class="xs" style="font-weight:700;">LIVE RENDERED UI PREVIEW ${ch.viewportClass ? '(320px Phone Frame)' : ''}</span>
-              <span class="xs muted">Updates when you test</span>
-            </div>
+            <div class="xs" style="font-weight:700;">LIVE SCREEN PREVIEW ${ch.viewportClass ? '(320px Phone)' : ''}</div>
             <div class="ui-preview-frame">
               <div id="ui-live-preview" class="ui-preview-viewport ${escapeHtml(ch.viewportClass || '')}">
                 ${editorDraft}
@@ -340,10 +369,28 @@
             </div>
           </div>
         `;
+      } else if (ch.track === 'it_helpdesk') {
+        leftExtraHtml = `
+          <div class="stack-sm">
+            <div class="xs" style="font-weight:700;">IT DIAGNOSTIC LOGS</div>
+            <div class="log-box">
+              ${ch.logs.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}
+            </div>
+          </div>
+        `;
+      } else if (ch.track === 'qa_spotter') {
+        leftExtraHtml = `
+          <div class="stack-sm">
+            <div class="xs" style="font-weight:700;">LIVE PHONE SCREEN TO INSPECT</div>
+            <div class="ui-preview-frame">
+              ${ch.previewHtml}
+            </div>
+          </div>
+        `;
       }
 
       let rightEditorHtml = '';
-      if (ch.track === 'sys_logic') {
+      if (ch.track === 'sys_logic' || ch.track === 'soft_skills') {
         const stepCards = sysOrder
           .map((stepId, idx) => {
             const stepObj = ch.steps.find((s) => s.id === stepId);
@@ -375,22 +422,145 @@
           <div class="card stack-md protected-editor">
             <div class="stack-sm">
               <div class="row-between">
-                <strong>Part A · Arrange Safe Execution Order</strong>
-                <span class="xs muted">Use ↑ / ↓ buttons</span>
+                <strong>Part 1 · Put Steps in Best Order</strong>
+                <span class="xs muted">Tap ↑ / ↓</span>
               </div>
               <div class="pipeline-list">${stepCards}</div>
             </div>
 
             <div class="stack-sm" style="border-top:1px solid var(--border);padding-top:12px;">
-              <strong>Part B · Choose Critical Failure Guard</strong>
+              <strong>Part 2 · Best Decision</strong>
               <p class="small muted">${escapeHtml(ch.guardQuestion)}</p>
               <div class="guard-options">${guardCards}</div>
             </div>
 
             <div class="row-between">
-              <button id="btn-run-tests" type="button" class="btn">Test Architecture</button>
+              <button id="btn-run-tests" type="button" class="btn">Check My Answer</button>
               <button id="btn-submit-round" type="button" class="btn btn-primary">
-                ${roundNum === session.TOTAL_ROUNDS ? 'Finish & Generate Proof →' : 'Submit & Next Round →'}
+                ${roundNum === session.TOTAL_ROUNDS ? 'Finish & See Score →' : 'Submit & Next →'}
+              </button>
+            </div>
+            <div id="test-console-box" class="test-console"></div>
+          </div>
+        `;
+      } else if (ch.track === 'it_helpdesk') {
+        const causeHtml = ch.causes
+          .map((opt) => `
+            <label class="guard-option ${hdCauseId === opt.id ? 'selected' : ''}">
+              <input type="radio" name="hd-cause" value="${escapeHtml(opt.id)}" ${hdCauseId === opt.id ? 'checked' : ''} />
+              <span>${escapeHtml(opt.label)}</span>
+            </label>
+          `)
+          .join('');
+
+        const actionHtml = ch.actions
+          .map((opt) => `
+            <label class="guard-option ${hdActionId === opt.id ? 'selected' : ''}">
+              <input type="radio" name="hd-action" value="${escapeHtml(opt.id)}" ${hdActionId === opt.id ? 'checked' : ''} />
+              <span>${escapeHtml(opt.label)}</span>
+            </label>
+          `)
+          .join('');
+
+        rightEditorHtml = `
+          <div class="card stack-md protected-editor">
+            <div class="stack-sm">
+              <strong>1. What is the real Root Cause?</strong>
+              <div class="guard-options">${causeHtml}</div>
+            </div>
+            <div class="stack-sm" style="border-top:1px solid var(--border);padding-top:12px;">
+              <strong>2. What should you do first to fix it?</strong>
+              <div class="guard-options">${actionHtml}</div>
+            </div>
+            <div class="row-between">
+              <button id="btn-run-tests" type="button" class="btn">Check My Answer</button>
+              <button id="btn-submit-round" type="button" class="btn btn-primary">
+                ${roundNum === session.TOTAL_ROUNDS ? 'Finish & See Score →' : 'Submit & Next →'}
+              </button>
+            </div>
+            <div id="test-console-box" class="test-console"></div>
+          </div>
+        `;
+      } else if (ch.track === 'data_audit') {
+        const headHtml = ch.columns.map((c) => `<th>${escapeHtml(c)}</th>`).join('') + '<th>Flagged?</th>';
+        const bodyHtml = ch.rows
+          .map((r) => {
+            const flagged = auditFlaggedRows.includes(r.id);
+            return `
+              <tr class="audit-row ${flagged ? 'flagged' : ''}" data-row-id="${escapeHtml(r.id)}">
+                ${r.values.map((v) => `<td>${escapeHtml(v)}</td>`).join('')}
+                <td><span class="badge ${flagged ? 'badge-warning' : ''}">${flagged ? 'Error Flagged' : 'Click to Flag'}</span></td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        const ruleHtml = ch.ruleOptions
+          .map((opt) => `
+            <label class="guard-option ${auditRuleId === opt.id ? 'selected' : ''}">
+              <input type="radio" name="da-rule" value="${escapeHtml(opt.id)}" ${auditRuleId === opt.id ? 'checked' : ''} />
+              <span>${escapeHtml(opt.label)}</span>
+            </label>
+          `)
+          .join('');
+
+        rightEditorHtml = `
+          <div class="card stack-md protected-editor">
+            <div class="stack-sm">
+              <div class="row-between">
+                <strong>1. Click Every Row With an Error</strong>
+                <span class="xs muted">${auditFlaggedRows.length} flagged</span>
+              </div>
+              <div class="data-table-wrap">
+                <table class="data-table audit-table">
+                  <thead><tr>${headHtml}</tr></thead>
+                  <tbody>${bodyHtml}</tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="stack-sm" style="border-top:1px solid var(--border);padding-top:12px;">
+              <strong>2. Prevent Future Mistakes</strong>
+              <p class="small muted">${escapeHtml(ch.ruleQuestion)}</p>
+              <div class="guard-options">${ruleHtml}</div>
+            </div>
+
+            <div class="row-between">
+              <button id="btn-run-tests" type="button" class="btn">Check My Answer</button>
+              <button id="btn-submit-round" type="button" class="btn btn-primary">
+                ${roundNum === session.TOTAL_ROUNDS ? 'Finish & See Score →' : 'Submit & Next →'}
+              </button>
+            </div>
+            <div id="test-console-box" class="test-console"></div>
+          </div>
+        `;
+      } else if (ch.track === 'qa_spotter') {
+        const defectHtml = ch.defects
+          .map((def) => {
+            const checked = qaSelectedDefects.includes(def.id);
+            return `
+              <label class="guard-option ${checked ? 'selected' : ''}">
+                <input type="checkbox" class="qa-defect-cb" value="${escapeHtml(def.id)}" ${checked ? 'checked' : ''} />
+                <span>${escapeHtml(def.label)}</span>
+              </label>
+            `;
+          })
+          .join('');
+
+        rightEditorHtml = `
+          <div class="card stack-md protected-editor">
+            <div class="stack-sm">
+              <div class="row-between">
+                <strong>Check ONLY the Real Bugs on That Screen</strong>
+                <span class="xs muted">${qaSelectedDefects.length} selected</span>
+              </div>
+              <div class="guard-options">${defectHtml}</div>
+            </div>
+
+            <div class="row-between">
+              <button id="btn-run-tests" type="button" class="btn">Check My Answer</button>
+              <button id="btn-submit-round" type="button" class="btn btn-primary">
+                ${roundNum === session.TOTAL_ROUNDS ? 'Finish & See Score →' : 'Submit & Next →'}
               </button>
             </div>
             <div id="test-console-box" class="test-console"></div>
@@ -421,9 +591,9 @@
             </div>
 
             <div class="row-between">
-              <button id="btn-run-tests" type="button" class="btn">Run Live Tests</button>
+              <button id="btn-run-tests" type="button" class="btn">Check My Answer</button>
               <button id="btn-submit-round" type="button" class="btn btn-primary">
-                ${roundNum === session.TOTAL_ROUNDS ? 'Finish & Generate Score →' : 'Submit & Next Round →'}
+                ${roundNum === session.TOTAL_ROUNDS ? 'Finish & See Score →' : 'Submit & Next →'}
               </button>
             </div>
             <div id="test-console-box" class="test-console"></div>
@@ -433,7 +603,6 @@
 
       container.innerHTML = `
         <div class="stack-md">
-          <!-- Adaptive Telemetry HUD -->
           <div class="hud-bar">
             <div class="hud-top">
               <div class="row-wrap">
@@ -451,22 +620,21 @@
             </div>
             <div class="round-track" aria-label="Round progress">${stepsBar}</div>
             <div class="adaptive-banner">
-              <strong>Adaptive Engine:</strong> ${escapeHtml(session.getLastReason())}
+              <strong>Adaptive Guide:</strong> ${escapeHtml(session.getLastReason())}
             </div>
           </div>
 
-          <!-- Split Workbench -->
           <div class="workbench-grid">
             <div class="card stack-md no-copy-zone">
               <div class="row-between">
                 <span class="eyebrow">${escapeHtml(trackMeta.badge)}</span>
-                <span class="xs muted">Par time: ${ch.parSec}s</span>
+                <span class="xs muted">Target: ${ch.parSec}s</span>
               </div>
               <h2>${escapeHtml(ch.title)}</h2>
               <p class="small muted">${escapeHtml(ch.scenario)}</p>
 
               <div class="stack-sm">
-                <strong class="small">Requirements to pass:</strong>
+                <strong class="small">What to do:</strong>
                 <ol class="spec-list">
                   ${ch.requirements.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}
                 </ol>
@@ -476,9 +644,9 @@
 
               <div class="stack-sm">
                 <button id="btn-toggle-hint" type="button" class="btn btn-sm" style="width:fit-content;">
-                  ${hintRevealed ? 'Hint Unlocked (-10 pts bonus)' : 'Need a Hint? (-10 pts bonus)'}
+                  ${hintRevealed ? 'Hint Shown (-10 pts)' : 'Need a Hint? (-10 pts)'}
                 </button>
-                ${hintRevealed ? `<div class="hint-box"><strong>Guidance:</strong> ${escapeHtml(ch.hint)}</div>` : ''}
+                ${hintRevealed ? `<div class="hint-box"><strong>Tip:</strong> ${escapeHtml(ch.hint)}</div>` : ''}
               </div>
             </div>
 
@@ -487,7 +655,7 @@
         </div>
       `;
 
-      // Bind HUD controls
+      // Bind common controls
       container.querySelector('#btn-abort-assess').addEventListener('click', abortAssessment);
       container.querySelector('#btn-toggle-hint').addEventListener('click', () => {
         if (!hintRevealed) {
@@ -498,7 +666,6 @@
         }
       });
 
-      // Bind Editor / Pipeline controls
       const editorEl = container.querySelector('#workbench-editor');
       if (editorEl) {
         editorEl.addEventListener('input', (e) => {
@@ -525,6 +692,7 @@
         });
       }
 
+      // Pipeline up/down
       container.querySelectorAll('.btn-move-up').forEach((btn) => {
         btn.addEventListener('click', () => {
           const i = Number(btn.dataset.idx);
@@ -556,6 +724,48 @@
         });
       });
 
+      // Helpdesk radios
+      container.querySelectorAll('input[name="hd-cause"]').forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          hdCauseId = e.target.value;
+          render();
+        });
+      });
+      container.querySelectorAll('input[name="hd-action"]').forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          hdActionId = e.target.value;
+          render();
+        });
+      });
+
+      // Data Audit table row toggles & rule radio
+      container.querySelectorAll('.audit-row').forEach((row) => {
+        row.addEventListener('click', () => {
+          const rid = row.dataset.rowId;
+          const idx = auditFlaggedRows.indexOf(rid);
+          if (idx >= 0) auditFlaggedRows.splice(idx, 1);
+          else auditFlaggedRows.push(rid);
+          render();
+        });
+      });
+      container.querySelectorAll('input[name="da-rule"]').forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          auditRuleId = e.target.value;
+          render();
+        });
+      });
+
+      // QA Spotter checkboxes
+      container.querySelectorAll('.qa-defect-cb').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const val = e.target.value;
+          const idx = qaSelectedDefects.indexOf(val);
+          if (e.target.checked && idx < 0) qaSelectedDefects.push(val);
+          else if (!e.target.checked && idx >= 0) qaSelectedDefects.splice(idx, 1);
+          render();
+        });
+      });
+
       container.querySelector('#btn-run-tests').addEventListener('click', runCurrentCheck);
       container.querySelector('#btn-submit-round').addEventListener('click', submitAndAdvance);
       renderResultsConsole();
@@ -582,7 +792,7 @@
               <div class="progress-track">
                 <div class="progress-fill ${fillClass}" style="width:${s.score}%;"></div>
               </div>
-              <p class="small muted"><strong>Why this score:</strong> ${escapeHtml(s.explanation)}</p>
+              <p class="small muted"><strong>Why:</strong> ${escapeHtml(s.explanation)}</p>
             </div>
           `;
         })
@@ -606,9 +816,9 @@
         })
         .join('');
 
-      const auditLogHtml = report.proctorEvents && report.proctorEvents.length
-        ? `<ul class="spec-list xs muted">${report.proctorEvents.map((ev) => `<li>[${escapeHtml(ev.time)}] ${escapeHtml(ev.detail)} (-${ev.penalty}%)</li>`).join('')}</ul>`
-        : `<p class="small muted">Clean session: 0 copy-paste attempts and 0 tab switches recorded.</p>`;
+      const projectsList = (report.provenProjects || []).length
+        ? `<div class="row-wrap">${report.provenProjects.map((p) => `<span class="badge badge-primary">${escapeHtml(p)}</span>`).join('')}</div>`
+        : `<p class="xs muted">Complete rounds cleanly to earn verified mini-project badges.</p>`;
 
       container.innerHTML = `
         <div class="stack-lg">
@@ -622,44 +832,39 @@
                   </div>
                 </div>
                 <div class="stack-sm">
-                  <span class="eyebrow">Explainable Skill Report</span>
-                  <h2>${escapeHtml(report.overallLevel)}</h2>
                   <div class="row-wrap">
-                    <span class="badge badge-success">Integrity: ${report.integrityScore}%</span>
-                    <span class="badge">Duration: ${SP.Adaptive.formatDuration(report.totalElapsedSec)}</span>
-                    <span class="badge">Paste Blocks: ${report.pasteAttempts}</span>
-                    <span class="badge">Tab Switches: ${report.tabSwitches}</span>
+                    <span class="eyebrow">${escapeHtml(report.pathLabel || 'Skill Report')}</span>
+                    <span class="badge badge-success">${report.integrityScore}% Integrity</span>
                   </div>
+                  <h2>${escapeHtml(report.overallLevel)}</h2>
+                  <span class="xs muted">Time: ${SP.Adaptive.formatDuration(report.totalElapsedSec)} · Paste Blocks: ${report.pasteAttempts} · Tab Switches: ${report.tabSwitches}</span>
                 </div>
               </div>
 
               <div class="row-wrap">
-                <button id="btn-back-intro" type="button" class="btn">← Presets / Overview</button>
-                <button id="btn-retake" type="button" class="btn">Retake Assessment</button>
-                <button id="btn-next-roadmap" type="button" class="btn btn-primary">View Gap &amp; Roadmap →</button>
+                <button id="btn-back-intro" type="button" class="btn">← Switch Path / Demo</button>
+                <button id="btn-retake" type="button" class="btn">Retake</button>
+                <button id="btn-next-roadmap" type="button" class="btn btn-primary">See Skill Gaps &amp; Plan →</button>
               </div>
             </div>
           </div>
 
           <div class="stack-sm">
-            <h3>Explainable Breakdown (Why You Earned This Level)</h3>
+            <h3>Your Skill Breakdown (Plain-English Proof)</h3>
             <div class="skill-cards-grid">${skillCards}</div>
           </div>
 
           <div class="card stack-sm">
-            <div class="row-between">
-              <h3>Adaptive Difficulty Journey</h3>
-              <span class="xs muted">Started Tier 2 → adapted dynamically</span>
-            </div>
-            <div class="journey-grid">${journeyCards}</div>
+            <strong>Real-World Tasks Proven in This Session</strong>
+            ${projectsList}
           </div>
 
-          <div class="card-muted stack-sm">
+          <div class="card stack-sm">
             <div class="row-between">
-              <strong>Anti-Cheat Integrity Audit Log</strong>
-              <span class="badge ${report.integrityScore >= 90 ? 'badge-success' : 'badge-warning'}">${report.integrityScore}% Integrity</span>
+              <h3>Adaptive Path (5 Rounds)</h3>
+              <span class="xs muted">Started Tier 2 → adjusted automatically</span>
             </div>
-            ${auditLogHtml}
+            <div class="journey-grid">${journeyCards}</div>
           </div>
         </div>
       `;
@@ -668,7 +873,7 @@
         mode = 'intro';
         render();
       });
-      container.querySelector('#btn-retake').addEventListener('click', startAssessment);
+      container.querySelector('#btn-retake').addEventListener('click', () => startAssessment(report.pathId || 'nocode'));
       container.querySelector('#btn-next-roadmap').addEventListener('click', () => {
         appApi.switchTab('roadmap');
       });

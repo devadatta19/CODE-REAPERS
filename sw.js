@@ -1,4 +1,4 @@
-const CACHE_NAME = 'skillpramaan-v4-netfirst';
+const CACHE_NAME = 'skillpramaan-v5-netfirst';
 const ASSETS = [
   './',
   './index.html',

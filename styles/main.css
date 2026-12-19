@@ -1371,6 +1371,61 @@ body.low-data .proof-card-header {
   gap: 4px;
 }
 
+/* Simple 2-Path Picker & Non-Coding Workbenches */
+.path-picker-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.path-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  background: var(--surface-alt);
+}
+
+.path-card-highlight {
+  border: 2px solid var(--primary-border);
+  background: var(--primary-soft);
+}
+
+.log-box {
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-x: auto;
+}
+
+body.low-data .log-box {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+}
+
+.audit-row {
+  cursor: pointer;
+}
+
+.audit-row:hover {
+  background: var(--surface-alt);
+}
+
+.audit-row.flagged {
+  background: var(--warning-soft);
+}
+
+.leaderboard-self-row {
+  background: var(--primary-soft);
+}
+
 /* Responsive Breakpoints */
 @media (min-width: 720px) {
   .app-shell {
@@ -1381,6 +1436,9 @@ body.low-data .proof-card-header {
   }
   .nav-mobile {
     display: none;
+  }
+  .path-picker-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
   .feature-grid {
     grid-template-columns: repeat(3, 1fr);

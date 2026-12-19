@@ -3,7 +3,6 @@
 
   const SP = (global.SkillPramaan = global.SkillPramaan || {});
 
-  // Standard FIPS 180-4 pure-JS SHA-256 so hashing works identically across HTTPS, localhost, file://, and CLI tests
   const K256 = new Uint32Array([
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -39,7 +38,6 @@
     padded.set(bytes);
     padded[bytes.length] = 0x80;
 
-    // 64-bit big-endian length at end
     const view = new DataView(padded.buffer);
     view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
     view.setUint32(paddedLen - 4, bitLen >>> 0, false);
@@ -122,8 +120,15 @@
   }
 
   function canonicalizePayload(payload) {
+    const sortedSkillKeys = Object.keys(payload.skills || {}).sort();
+    const cleanSkills = {};
+    sortedSkillKeys.forEach((k) => {
+      cleanSkills[k] = Number(payload.skills[k]);
+    });
+
     const ordered = {
       schema: payload.schema,
+      pathId: String(payload.pathId || 'coding'),
       talentId: payload.talentId,
       issuedAt: payload.issuedAt,
       blindMode: true,
@@ -133,12 +138,7 @@
       roundsCompleted: Number(payload.roundsCompleted),
       pasteAttempts: Number(payload.pasteAttempts),
       tabSwitches: Number(payload.tabSwitches),
-      skills: {
-        js_debug: Number(payload.skills.js_debug),
-        data_sql: Number(payload.skills.data_sql),
-        ui_fix: Number(payload.skills.ui_fix),
-        sys_logic: Number(payload.skills.sys_logic)
-      },
+      skills: cleanSkills,
       nonce: String(payload.nonce)
     };
     return JSON.stringify(ordered);
@@ -151,20 +151,23 @@
 
   function buildCredentialFromProfile(profile) {
     const issuedAt = profile.completedAt || new Date().toISOString();
-    const skillMap = {
-      js_debug: profile.skills.js_debug ? profile.skills.js_debug.score : 0,
-      data_sql: profile.skills.data_sql ? profile.skills.data_sql.score : 0,
-      ui_fix: profile.skills.ui_fix ? profile.skills.ui_fix.score : 0,
-      sys_logic: profile.skills.sys_logic ? profile.skills.sys_logic.score : 0
-    };
+    const skillMap = {};
+    Object.keys(profile.skills || {}).forEach((k) => {
+      skillMap[k] = profile.skills[k] ? profile.skills[k].score : 0;
+    });
 
-    const seedInput = `${issuedAt}|${profile.overallScore}|${skillMap.js_debug}|${skillMap.data_sql}|${skillMap.ui_fix}|${skillMap.sys_logic}`;
+    const seedParts = Object.keys(skillMap)
+      .sort()
+      .map((k) => `${k}:${skillMap[k]}`)
+      .join('|');
+    const seedInput = `${issuedAt}|${profile.pathId || 'coding'}|${profile.overallScore}|${seedParts}`;
     const seedHash = sha256Sync(seedInput);
     const talentId = `SP-IND-${seedHash.slice(0, 4).toUpperCase()}-${seedHash.slice(8, 12).toUpperCase()}`;
     const nonce = seedHash.slice(16, 28);
 
     const payload = {
       schema: 'SkillPramaan-BlindProof-v1',
+      pathId: profile.pathId || 'coding',
       talentId,
       issuedAt,
       blindMode: true,
@@ -187,11 +190,12 @@
       canonical,
       proofHash,
       verificationCode,
+      provenProjects: Array.isArray(profile.provenProjects) ? profile.provenProjects.slice() : [],
       redactedFields: [
-        { field: 'Candidate Name', hiddenValue: 'Hidden (Blind Talent ID only)' },
-        { field: 'College / University', hiddenValue: 'Stripped (Zero Tier Bias)' },
-        { field: 'CGPA / 10th & 12th %', hiddenValue: 'Removed (Skill Evidence Only)' },
-        { field: 'Hometown / Gender / Age', hiddenValue: 'Masked by Bias-Shield' }
+        { field: 'Name & Contact', hiddenValue: 'Hidden (Blind ID only)' },
+        { field: 'College / Polytechnic', hiddenValue: 'Hidden (Zero College Bias)' },
+        { field: '10th / 12th / CGPA', hiddenValue: 'Hidden (Skills & Projects Only)' },
+        { field: 'DOB / Address / Gender', hiddenValue: 'Never Collected' }
       ]
     };
   }
@@ -218,8 +222,8 @@
       expectedHash: credential.proofHash,
       recomputedCode: deriveVerificationCode(computedHash),
       reason: valid
-        ? 'Cryptographic Seal Intact: Every skill score, integrity percentage, and timestamp matches the original SHA-256 fingerprint.'
-        : 'TAMPER ALERT: Recomputed SHA-256 hash does NOT match the sealed credential fingerprint! Scores or metadata were altered.'
+        ? 'Verified Authentic: All skill scores, integrity telemetry, and timestamp match the original SHA-256 fingerprint.'
+        : 'TAMPER ALERT: Recomputed SHA-256 hash does NOT match! Scores were edited after issuance.'
     };
   }
 
@@ -235,7 +239,6 @@
       const val = parseInt(clean[idx], 16) || 0;
       const row = Math.floor(idx / size);
       const col = idx % size;
-      // Symmetric corner anchors + deterministic bit-pattern from SHA-256 nibbles
       const isCornerAnchor =
         (row < 2 && col < 2) ||
         (row < 2 && col >= size - 2) ||
@@ -248,7 +251,7 @@
     }
 
     return `
-      <svg viewBox="0 0 ${total} ${total}" class="hash-matrix-svg" role="img" aria-label="Cryptographic verification matrix derived from SHA-256 digest">
+      <svg viewBox="0 0 ${total} ${total}" class="hash-matrix-svg" role="img" aria-label="Verification matrix derived from SHA-256 fingerprint">
         <rect x="0" y="0" width="${total}" height="${total}" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
         ${rects}
       </svg>

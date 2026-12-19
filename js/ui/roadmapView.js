@@ -20,7 +20,6 @@
     const cx = 190;
     const cy = 140;
     const maxR = 82;
-    // Angles: Top (-90deg), Right (0deg), Bottom (90deg), Left (180deg)
     const angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
 
     function pt(val, idx) {
@@ -69,7 +68,6 @@
       })
       .join('');
 
-    // Crisp corner labels with generous side margins so text never clips
     const labelCoords = [
       { x: cx, y: 20, anchor: 'middle' },
       { x: 282, y: cy - 6, anchor: 'start' },
@@ -92,7 +90,7 @@
       .join('');
 
     return `
-      <svg viewBox="0 0 380 278" class="radar-svg" role="img" aria-label="Skill gap radar comparing your proven scores against target job role benchmarks">
+      <svg viewBox="0 0 380 278" class="radar-svg" role="img" aria-label="Skill gap radar comparing your proven scores against job role benchmarks">
         ${rings}
         ${axes}
         ${targetPoly}
@@ -105,7 +103,8 @@
   }
 
   function createRoadmapView(container, appApi) {
-    let selectedRoleId = appApi.loadStorage(ROLE_KEY) || SP.JOB_ROLES[0].id;
+    let selectedRoleId = appApi.loadStorage(ROLE_KEY) || '';
+    let rolePathFilter = ''; // '' means auto-match profile path
     let hoursPerWeek = Number(appApi.loadStorage(HOURS_KEY)) || 10;
     let completedModules = Array.isArray(appApi.loadStorage(DONE_KEY))
       ? appApi.loadStorage(DONE_KEY)
@@ -119,17 +118,22 @@
 
     function toggleModule(modId) {
       const idx = completedModules.indexOf(modId);
-      if (idx >= 0) {
-        completedModules.splice(idx, 1);
-      } else {
-        completedModules.push(modId);
-      }
+      if (idx >= 0) completedModules.splice(idx, 1);
+      else completedModules.push(modId);
       savePrefs();
       render();
     }
 
     function render() {
       const profile = appApi.getProfile();
+      const activePathFilter = rolePathFilter || (profile && profile.pathId) || 'nocode';
+
+      // Ensure selected role matches visible path filter when auto-switching
+      const rolesInPath = SP.JOB_ROLES.filter((r) => r.path === activePathFilter);
+      if (!selectedRoleId || !rolesInPath.some((r) => r.id === selectedRoleId)) {
+        selectedRoleId = rolesInPath[0] ? rolesInPath[0].id : SP.JOB_ROLES[0].id;
+      }
+
       const gapAnalysis = SP.GapPlanner.analyzeRoleGap(profile, selectedRoleId, completedModules);
       const roadmap = SP.GapPlanner.generateWeeklyRoadmap(gapAnalysis, hoursPerWeek);
       const hasProjectedGain = gapAnalysis.projectedReadinessPct > gapAnalysis.readinessPct;
@@ -138,26 +142,22 @@
         ? `
           <div class="card-muted row-between">
             <div class="row-wrap">
-              <span class="badge badge-success">Using Your Verified Tab 1 Scores</span>
-              <span class="small muted">Overall: <strong>${profile.overallScore}/100</strong> · Integrity: <strong>${profile.integrityScore}%</strong></span>
+              <span class="badge badge-success">Using Your ${escapeHtml(profile.pathLabel || 'Tab 1')} Scores (${profile.overallScore}/100)</span>
             </div>
-            <button type="button" class="btn btn-sm" id="btn-goto-proof">Generate Blind Proof Card →</button>
+            <button type="button" class="btn btn-sm" id="btn-goto-proof">See Blind Proof Card →</button>
           </div>
         `
         : `
           <div class="card-muted row-between" style="border-color:var(--warning-border);background:var(--warning-soft);">
-            <div class="stack-sm" style="gap:3px;">
-              <strong class="small">Showing Starter Baseline (No Assessment Saved Yet)</strong>
-              <span class="xs muted">Complete Tab 1 or load a Demo Profile to generate your real personalized gap plan.</span>
-            </div>
+            <span class="small">Showing starter baseline—take Tab 1 (or load a Demo) for this career path to personalize your plan.</span>
             <div class="row-wrap">
-              <button type="button" class="btn btn-sm btn-primary" id="btn-goto-assess">Take Tab 1 Assessment</button>
-              <button type="button" class="btn btn-sm" id="btn-load-demo-roadmap">Load Demo Scores</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-goto-assess">Take Skill Check</button>
+              <button type="button" class="btn btn-sm" id="btn-load-demo-roadmap">Load ${activePathFilter === 'nocode' ? 'Non-Coding' : 'Coding'} Demo</button>
             </div>
           </div>
         `;
 
-      const roleButtonsHtml = SP.JOB_ROLES.map((role) => {
+      const roleButtonsHtml = rolesInPath.map((role) => {
         const previewGap = SP.GapPlanner.analyzeRoleGap(profile, role.id, completedModules);
         const isSelected = role.id === gapAnalysis.role.id;
         return `
@@ -184,14 +184,14 @@
               <div class="row-between">
                 <strong class="small">${escapeHtml(tg.name)}</strong>
                 <div class="row-wrap">
-                  <span class="xs muted">You: <strong>${tg.current}</strong>${tg.projected > tg.current ? ` → <strong style="color:var(--success);">${tg.projected}</strong>` : ''} / Target: <strong>${tg.target}</strong></span>
-                  <span class="badge ${tg.badgeClass}">${tg.gap === 0 ? 'Target Met' : `-${tg.gap} pts gap`}</span>
+                  <span class="xs muted">You: <strong>${tg.current}</strong>${tg.projected > tg.current ? ` → <strong style="color:var(--success);">${tg.projected}</strong>` : ''} / Need: <strong>${tg.target}</strong></span>
+                  <span class="badge ${tg.badgeClass}">${tg.gap === 0 ? 'Ready' : `-${tg.gap} pts`}</span>
                 </div>
               </div>
-              <div class="gap-bar-track" aria-label="${escapeHtml(tg.name)} score ${tg.current} vs target ${tg.target}">
+              <div class="gap-bar-track">
                 ${tg.projected > tg.current ? `<div class="gap-bar-projected" style="width:${tg.projected}%;"></div>` : ''}
                 <div class="gap-bar-current ${fillClass}" style="width:${tg.current}%;"></div>
-                <div class="gap-bar-target" style="left:${tg.target}%;" title="Role target: ${tg.target}"></div>
+                <div class="gap-bar-target" style="left:${tg.target}%;"></div>
               </div>
             </div>
           `;
@@ -216,22 +216,22 @@
                       />
                       <span class="stack-sm" style="gap:2px;">
                         <strong class="small">${escapeHtml(mod.title)}</strong>
-                        <span class="xs muted">${escapeHtml(mod.provider)} · ${escapeHtml(mod.format)} · ${mod.estHours} hrs${mod.skillGain ? ` · Est. +${mod.skillGain} pts` : ''}</span>
+                        <span class="xs muted">${escapeHtml(mod.provider)} · ${mod.estHours} hrs${mod.skillGain ? ` · +${mod.skillGain} pts` : ''}</span>
                       </span>
                     </label>
                     <span class="badge">${escapeHtml(trackName)}</span>
                   </div>
-                  <p class="xs muted" style="padding-left:26px;"><strong>Hands-on task:</strong> ${escapeHtml(mod.miniProject)}</p>
+                  <p class="xs muted" style="padding-left:26px;"><strong>Task:</strong> ${escapeHtml(mod.miniProject)}</p>
                   ${mod.url ? `
                     <div style="padding-left:26px;">
                       <a href="${escapeHtml(mod.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">
-                        Open Free Resource ↗
+                        Open Free Course ↗
                       </a>
                     </div>
                   ` : `
                     <div style="padding-left:26px;">
                       <button type="button" class="btn btn-sm btn-primary btn-retake-from-capstone">
-                        Retake Assessment When Ready →
+                        Retake Skill Check →
                       </button>
                     </div>
                   `}
@@ -247,7 +247,7 @@
                   <span class="badge ${week.isCapstoneWeek ? 'badge-success' : 'badge-primary'}">Week ${week.weekNumber}</span>
                   <strong>${escapeHtml(week.focusLabel)}</strong>
                 </div>
-                <span class="xs muted">~${week.totalHours} hrs this week</span>
+                <span class="xs muted">~${week.totalHours} hrs</span>
               </div>
               <div class="stack-sm">${modulesHtml}</div>
             </div>
@@ -259,43 +259,45 @@
         <div class="stack-lg">
           ${noticeHtml}
 
-          <!-- Step A: Role Target Selector -->
           <div class="card stack-md">
             <div class="row-between">
               <div>
-                <span class="eyebrow">Tab 2 · Role Gap &amp; Free Roadmap</span>
-                <h2 style="margin-top:6px;">Choose Your Target Job Role</h2>
+                <span class="eyebrow">Step 2 · Skill Gap &amp; Free Plan</span>
+                <h2 style="margin-top:6px;">1. Pick Your Target Job</h2>
               </div>
               <div class="row-wrap">
-                <span class="badge badge-primary">Role Match: ${gapAnalysis.readinessPct}%</span>
-                ${hasProjectedGain ? `<span class="badge badge-success">With Checked Modules: ${gapAnalysis.projectedReadinessPct}%</span>` : ''}
+                <button type="button" class="btn btn-sm ${activePathFilter === 'nocode' ? 'btn-primary' : ''} btn-switch-role-path" data-path="nocode">
+                  Non-Coding IT Jobs
+                </button>
+                <button type="button" class="btn btn-sm ${activePathFilter === 'coding' ? 'btn-primary' : ''} btn-switch-role-path" data-path="coding">
+                  Coding Tech Jobs
+                </button>
               </div>
             </div>
             <div class="role-grid">${roleButtonsHtml}</div>
           </div>
 
-          <!-- Step B: Skill Radar + Gap Breakdown -->
           <div class="workbench-grid">
             <div class="card stack-md">
               <div class="row-between">
-                <h3>Skill-Gap Radar</h3>
-                <span class="xs muted">${escapeHtml(gapAnalysis.role.title)}</span>
+                <h3>2. Where You Stand</h3>
+                <span class="badge badge-primary">Match: ${gapAnalysis.readinessPct}%${hasProjectedGain ? ` → ${gapAnalysis.projectedReadinessPct}%` : ''}</span>
               </div>
               <div class="radar-wrap">
                 ${renderRadarSvg(gapAnalysis.trackGaps, hasProjectedGain)}
               </div>
               <div class="row-wrap xs muted" style="justify-content:center;">
-                <span class="legend-chip"><span class="legend-swatch swatch-you"></span>Your Proven Skill</span>
-                <span class="legend-chip"><span class="legend-swatch swatch-target"></span>Role Benchmark</span>
-                ${hasProjectedGain ? `<span class="legend-chip"><span class="legend-swatch swatch-proj"></span>Projected After Study</span>` : ''}
+                <span class="legend-chip"><span class="legend-swatch swatch-you"></span>You Now</span>
+                <span class="legend-chip"><span class="legend-swatch swatch-target"></span>Job Needs</span>
+                ${hasProjectedGain ? `<span class="legend-chip"><span class="legend-swatch swatch-proj"></span>After Study</span>` : ''}
               </div>
             </div>
 
             <div class="card stack-md">
               <div class="row-between">
-                <h3>Exact Skill Gaps to Close</h3>
+                <h3>Exact Gaps to Fix</h3>
                 <span class="badge ${gapAnalysis.totalGapPoints === 0 ? 'badge-success' : 'badge-warning'}">
-                  ${gapAnalysis.totalGapPoints === 0 ? 'Role Ready Now!' : `${gapAnalysis.totalGapPoints} gap pts left`}
+                  ${gapAnalysis.totalGapPoints === 0 ? 'Ready Now!' : `${gapAnalysis.totalGapPoints} pts to close`}
                 </span>
               </div>
               <p class="small muted">${escapeHtml(gapAnalysis.role.summary)}</p>
@@ -303,37 +305,23 @@
             </div>
           </div>
 
-          <!-- Step C: Dynamic Week-by-Week Roadmap -->
           <div class="card stack-md">
             <div class="row-between">
               <div class="stack-sm" style="gap:2px;">
-                <h3>Your Custom Week-by-Week Free Roadmap</h3>
-                <span class="small muted">Curated from NPTEL (IIT), freeCodeCamp, SQLBolt, web.dev &amp; YouTube. Check modules off to preview readiness growth.</span>
+                <h3>3. Your Free Week-by-Week Study Plan</h3>
+                <span class="small muted">Tick boxes as you finish free NPTEL, freeCodeCamp, Google &amp; YouTube lessons.</span>
               </div>
-              <div class="badge badge-primary">${roadmap.totalWeeks} Weeks · ${roadmap.totalHours} Total Hrs</div>
+              <div class="badge badge-primary">${roadmap.totalWeeks} Weeks · ${roadmap.totalHours} Hrs</div>
             </div>
 
             <div class="slider-panel">
               <div class="row-between">
                 <label for="study-hours-slider" class="small" style="font-weight:700;">
-                  Weekly Study Time Available: <span id="study-hours-readout" style="color:var(--primary);">${hoursPerWeek} hrs / week</span>
+                  Study Time Available: <span style="color:var(--primary);">${hoursPerWeek} hrs / week</span>
                 </label>
-                <span class="xs muted">Slide to resize your weekly schedule live</span>
+                <span class="xs muted">Slide to resize your schedule</span>
               </div>
-              <input
-                id="study-hours-slider"
-                type="range"
-                min="4"
-                max="24"
-                step="2"
-                value="${hoursPerWeek}"
-                class="hours-slider"
-              />
-              <div class="row-between xs muted">
-                <span>4 hrs/wk (Busy college exams)</span>
-                <span>12 hrs/wk (Balanced)</span>
-                <span>24 hrs/wk (Full sprint)</span>
-              </div>
+              <input id="study-hours-slider" type="range" min="4" max="24" step="2" value="${hoursPerWeek}" class="hours-slider" />
             </div>
 
             <div class="stack-md">${weeksHtml}</div>
@@ -341,24 +329,30 @@
         </div>
       `;
 
-      // Bind interactions
       const gotoAssess = container.querySelector('#btn-goto-assess');
-      if (gotoAssess) {
-        gotoAssess.addEventListener('click', () => appApi.switchTab('assess'));
-      }
+      if (gotoAssess) gotoAssess.addEventListener('click', () => appApi.switchTab('assess'));
+
       const loadDemoBtn = container.querySelector('#btn-load-demo-roadmap');
       if (loadDemoBtn) {
         loadDemoBtn.addEventListener('click', () => {
-          const demo = SP.Adaptive.createPresetReport('beginner');
+          const demo = SP.Adaptive.createPresetReport(activePathFilter === 'nocode' ? 'nocode' : 'beginner');
           appApi.saveProfile(demo);
-          appApi.showToast('Loaded Emerging Learner scores to personalize your gaps.', 'success');
+          appApi.showToast('Demo scores loaded for your gap plan!', 'success');
           render();
         });
       }
+
       const gotoProof = container.querySelector('#btn-goto-proof');
-      if (gotoProof) {
-        gotoProof.addEventListener('click', () => appApi.switchTab('proof'));
-      }
+      if (gotoProof) gotoProof.addEventListener('click', () => appApi.switchTab('proof'));
+
+      container.querySelectorAll('.btn-switch-role-path').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          rolePathFilter = btn.dataset.path;
+          selectedRoleId = '';
+          savePrefs();
+          render();
+        });
+      });
 
       container.querySelectorAll('.role-card').forEach((btn) => {
         btn.addEventListener('click', () => {

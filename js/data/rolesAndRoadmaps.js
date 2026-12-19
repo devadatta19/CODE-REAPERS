@@ -4,11 +4,67 @@
   const SP = (global.SkillPramaan = global.SkillPramaan || {});
 
   const JOB_ROLES = [
+    // =========================================================================
+    // NON-CODING IT, POLYTECHNIC & OFFICE OPERATIONS ROLES
+    // =========================================================================
+    {
+      id: 'it_support',
+      path: 'nocode',
+      title: 'IT Helpdesk & Support Specialist',
+      salaryBand: '₹3.0 – 5.0 LPA',
+      demand: 'High Hiring · Non-Coding IT',
+      summary: 'Solves Wi-Fi, printer, login, and system tickets calmly without writing code.',
+      targets: {
+        it_helpdesk: 80,
+        data_audit: 60,
+        qa_spotter: 60,
+        soft_skills: 80
+      },
+      capstoneTitle: 'Run a 5-Ticket Campus Helpdesk Simulation',
+      capstoneBrief: 'Solve 5 real network/account tickets with clear step-by-step user escalation notes.'
+    },
+    {
+      id: 'data_ops',
+      path: 'nocode',
+      title: 'Data & MIS Operations Analyst',
+      salaryBand: '₹3.2 – 5.4 LPA',
+      demand: 'Steady Hiring · Banking & Ops',
+      summary: 'Audits spreadsheets, catches duplicate payouts, and keeps daily inventory accurate.',
+      targets: {
+        it_helpdesk: 55,
+        data_audit: 85,
+        qa_spotter: 60,
+        soft_skills: 75
+      },
+      capstoneTitle: 'Build an Error-Free Excel/Sheets Billing Audit Sheet',
+      capstoneBrief: 'Use formulas and validation rules to block blank IDs, duplicates, and negative rows.'
+    },
+    {
+      id: 'manual_qa',
+      path: 'nocode',
+      title: 'Manual QA & Bug Analyst',
+      salaryBand: '₹3.2 – 5.5 LPA',
+      demand: 'High Demand · Software Teams',
+      summary: 'Tests apps on real phones, finds visual/logic bugs early, and writes clear bug reports.',
+      targets: {
+        it_helpdesk: 60,
+        data_audit: 70,
+        qa_spotter: 85,
+        soft_skills: 80
+      },
+      capstoneTitle: 'Write a Complete 10-Case Mobile Checkout QA Checklist',
+      capstoneBrief: 'Inspect a mobile web screen, document 3 real bugs with screenshots, and prioritize fixes.'
+    },
+
+    // =========================================================================
+    // CODING & WEB BUILDER ROLES
+    // =========================================================================
     {
       id: 'jr_fullstack',
+      path: 'coding',
       title: 'Junior Full-Stack Web Developer',
       salaryBand: '₹4.2 – 7.0 LPA',
-      demand: 'High Demand · Product Startups',
+      demand: 'High Demand · Startups',
       summary: 'Builds end-to-end web features, fixes API/DB bugs, and ships mobile-friendly UIs.',
       targets: {
         js_debug: 80,
@@ -17,10 +73,11 @@
         sys_logic: 65
       },
       capstoneTitle: 'Ship an Offline-Ready Kirana Order Tracker',
-      capstoneBrief: 'Combine JS state guards, SQL order summaries, and a 320px-safe accessible checkout form.'
+      capstoneBrief: 'Combine JS state guards, SQL order summaries, and a 320px-safe accessible form.'
     },
     {
       id: 'jr_data_analyst',
+      path: 'coding',
       title: 'Junior Data & SQL Analyst',
       salaryBand: '₹3.8 – 6.5 LPA',
       demand: 'High Demand · Fintech & Ops',
@@ -32,10 +89,11 @@
         sys_logic: 65
       },
       capstoneTitle: 'Audit & Aggregate 1,000 UPI Settlement Rows',
-      capstoneBrief: 'Build accurate GROUP BY / HAVING payout reports and guard against duplicate or failed transactions.'
+      capstoneBrief: 'Build accurate GROUP BY / HAVING payout reports without failed or duplicate rows.'
     },
     {
       id: 'jr_frontend',
+      path: 'coding',
       title: 'Frontend & Mobile-Web Builder',
       salaryBand: '₹3.6 – 6.2 LPA',
       demand: 'Strong Hiring · EdTech & SaaS',
@@ -51,6 +109,7 @@
     },
     {
       id: 'jr_backend',
+      path: 'coding',
       title: 'Backend & Reliability Trainee',
       salaryBand: '₹4.5 – 7.5 LPA',
       demand: 'High Demand · Payments & APIs',
@@ -62,28 +121,165 @@
         sys_logic: 85
       },
       capstoneTitle: 'Design an Idempotent Payment & Burst Queue Worker',
-      capstoneBrief: 'Handle simulated network retries cleanly with zero duplicate records and safe SQL rollups.'
-    },
-    {
-      id: 'jr_qa_automation',
-      title: 'QA & Test Automation Analyst',
-      salaryBand: '₹3.4 – 5.5 LPA',
-      demand: 'Steady Hiring · Enterprise & SaaS',
-      summary: 'Catches edge-case regressions, validates UI accessibility, and verifies database integrity.',
-      targets: {
-        js_debug: 70,
-        data_sql: 65,
-        ui_fix: 75,
-        sys_logic: 70
-      },
-      capstoneTitle: 'Write an End-to-End Checkout Regression Suite',
-      capstoneBrief: 'Cover boundary inputs, empty states, SQL count assertions, and mobile accessibility rules.'
+      capstoneBrief: 'Handle network retries cleanly with zero duplicate records and safe SQL rollups.'
     }
   ];
 
-  // Curated 100% free, verified Indian & global English learning modules
   const LEARNING_MODULES = [
-    // JS Debugging
+    // =========================================================================
+    // NON-CODING IT & SOFT SKILLS MODULES
+    // =========================================================================
+    {
+      id: 'mod_hd_1',
+      track: 'it_helpdesk',
+      level: 'foundation',
+      title: 'Computer Networking & DNS Troubleshooting Basics',
+      provider: 'YouTube · freeCodeCamp.org',
+      format: 'Video Course',
+      estHours: 4,
+      skillGain: 16,
+      miniProject: 'Practice ping, DNS lookup, and IP troubleshooting on 3 sample outage tickets.',
+      url: 'https://www.youtube.com/@freecodecamp'
+    },
+    {
+      id: 'mod_hd_2',
+      track: 'it_helpdesk',
+      level: 'bridge',
+      title: 'IT Support Fundamentals: Printers, OS Services & Security',
+      provider: 'Google / Coursera (Free Audit)',
+      format: 'Free Course Audit',
+      estHours: 5,
+      skillGain: 15,
+      miniProject: 'Document a 4-step Print Spooler & Phishing Containment SOP checklist.',
+      url: 'https://www.coursera.org/professional-certificates/google-it-support'
+    },
+    {
+      id: 'mod_hd_3',
+      track: 'it_helpdesk',
+      level: 'capstone',
+      title: 'System Troubleshooting & Cybersecurity Hygiene',
+      provider: 'NPTEL (IIT)',
+      format: 'Free IIT Course',
+      estHours: 5,
+      skillGain: 11,
+      miniProject: 'Complete a mock helpdesk escalation playbook for suspicious account lockouts.',
+      url: 'https://nptel.ac.in/courses'
+    },
+
+    {
+      id: 'mod_da_1',
+      track: 'data_audit',
+      level: 'foundation',
+      title: 'Spreadsheet Formulas, Data Validation & Error Checks',
+      provider: 'Google Workspace Training',
+      format: 'Free Guide',
+      estHours: 3,
+      skillGain: 16,
+      miniProject: 'Lock billing totals to formulas and block blank or negative entries.',
+      url: 'https://support.google.com/a/users/answer/9282959'
+    },
+    {
+      id: 'mod_da_2',
+      track: 'data_audit',
+      level: 'bridge',
+      title: 'Excel / Sheets Data Cleaning, Duplicates & Reconciliation',
+      provider: 'YouTube · Kevin Stratvert',
+      format: 'Step-by-Step Video',
+      estHours: 4,
+      skillGain: 15,
+      miniProject: 'Audit a 200-row stipend sheet to catch duplicate IDs and stock mismatches.',
+      url: 'https://www.youtube.com/@KevinStratvert'
+    },
+    {
+      id: 'mod_da_3',
+      track: 'data_audit',
+      level: 'capstone',
+      title: 'Business Operations & Data Accuracy Fundamentals',
+      provider: 'NPTEL (IIT)',
+      format: 'Free IIT Course',
+      estHours: 5,
+      skillGain: 11,
+      miniProject: 'Create a daily Opening/Closing stock reconciliation sheet.',
+      url: 'https://nptel.ac.in/courses'
+    },
+
+    {
+      id: 'mod_qa_1',
+      track: 'qa_spotter',
+      level: 'foundation',
+      title: 'Software Testing Basics: How to Spot UI & Logic Bugs',
+      provider: 'YouTube · freeCodeCamp.org',
+      format: 'Video Tutorial',
+      estHours: 3,
+      skillGain: 16,
+      miniProject: 'Inspect 3 checkout screens and log math, typo, and contrast bugs.',
+      url: 'https://www.youtube.com/@freecodecamp'
+    },
+    {
+      id: 'mod_qa_2',
+      track: 'qa_spotter',
+      level: 'bridge',
+      title: 'Mobile Usability & Accessibility Testing Without Code',
+      provider: 'web.dev (Google)',
+      format: 'Self-Paced Guide',
+      estHours: 4,
+      skillGain: 15,
+      miniProject: 'Test a mobile form at 320px width and report clipped buttons or misleading hints.',
+      url: 'https://web.dev/learn/accessibility'
+    },
+    {
+      id: 'mod_qa_3',
+      track: 'qa_spotter',
+      level: 'capstone',
+      title: 'Writing Clear Bug Reports & Regression Checklists',
+      provider: 'MDN Web Docs',
+      format: 'Practical Docs',
+      estHours: 4,
+      skillGain: 11,
+      miniProject: 'Produce a clean Steps-to-Reproduce QA report for payment status bugs.',
+      url: 'https://developer.mozilla.org/en-US/docs/Learn'
+    },
+
+    {
+      id: 'mod_ss_1',
+      track: 'soft_skills',
+      level: 'foundation',
+      title: 'Developing Soft Skills & Personality',
+      provider: 'NPTEL (IIT Kanpur)',
+      format: 'Free IIT Course',
+      estHours: 4,
+      skillGain: 16,
+      miniProject: 'Practice calm empathy responses for stressed support callers.',
+      url: 'https://nptel.ac.in/courses'
+    },
+    {
+      id: 'mod_ss_2',
+      track: 'soft_skills',
+      level: 'bridge',
+      title: 'Effective Business Communication & Incident Updates',
+      provider: 'NPTEL (IIT Roorkee)',
+      format: 'Free IIT Course',
+      estHours: 4,
+      skillGain: 15,
+      miniProject: 'Write a crisp 4-line incident escalation report with impact and logs.',
+      url: 'https://nptel.ac.in/courses'
+    },
+    {
+      id: 'mod_ss_3',
+      track: 'soft_skills',
+      level: 'capstone',
+      title: 'Workplace Ethics, Accountability & Team Handover',
+      provider: 'YouTube · Skill India / Career Guides',
+      format: 'Practical Workshop',
+      estHours: 3,
+      skillGain: 11,
+      miniProject: 'Draft a recovery & prevention plan after a simulated team sheet error.',
+      url: 'https://www.youtube.com/@freecodecamp'
+    },
+
+    // =========================================================================
+    // CODING MODULES
+    // =========================================================================
     {
       id: 'mod_js_1',
       track: 'js_debug',
@@ -112,7 +308,7 @@
       id: 'mod_js_3',
       track: 'js_debug',
       level: 'capstone',
-      title: 'Problem Solving & Programming in JavaScript / Web Apps',
+      title: 'Problem Solving & Programming in Web Apps',
       provider: 'NPTEL (IIT)',
       format: 'Free IIT Course',
       estHours: 6,
@@ -120,8 +316,6 @@
       miniProject: 'Write pure, testable utility modules for currency and cart calculations.',
       url: 'https://nptel.ac.in/courses'
     },
-
-    // Data & SQL
     {
       id: 'mod_sql_1',
       track: 'data_sql',
@@ -158,8 +352,6 @@
       miniProject: 'Design normalized tables and write clean aggregate reports without double-counting.',
       url: 'https://nptel.ac.in/courses'
     },
-
-    // UI & Accessibility
     {
       id: 'mod_ui_1',
       track: 'ui_fix',
@@ -196,8 +388,6 @@
       miniProject: 'Build a keyboard-navigable, low-data landing screen tested at 320px width.',
       url: 'https://www.youtube.com/@freecodecamp'
     },
-
-    // System & Edge-Case Design
     {
       id: 'mod_sys_1',
       track: 'sys_logic',

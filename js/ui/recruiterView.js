@@ -4,6 +4,7 @@
   const SP = (global.SkillPramaan = global.SkillPramaan || {});
 
   const SHORTLIST_KEY = 'skillpramaan_shortlist_v1';
+  const TRACK_COLORS = ['#0284c7', '#059669', '#d97706', '#7c3aed'];
 
   function escapeHtml(str) {
     return String(str == null ? '' : str)
@@ -14,7 +15,7 @@
       .replace(/'/g, '&#39;');
   }
 
-  function renderGrowthTimelineSvg(timeline, showSkillLines) {
+  function renderGrowthTimelineSvg(timeline, skillKeys, showSkillLines) {
     if (!timeline || !timeline.length) return '';
 
     const w = 520;
@@ -36,7 +37,6 @@
       return padT + (1 - clamped / 100) * plotH;
     }
 
-    // Horizontal grid lines at 25, 50, 75, 100
     const gridLines = [25, 50, 75, 100]
       .map((val) => {
         const y = yAt(val).toFixed(1);
@@ -56,12 +56,11 @@
 
     function polylineFor(key, color, width, dash) {
       const pts = timeline
-        .map((pt, idx) => `${xAt(idx).toFixed(1)},${yAt(pt[key]).toFixed(1)}`)
+        .map((pt, idx) => `${xAt(idx).toFixed(1)},${yAt(pt[key] !== undefined ? pt[key] : pt.overall).toFixed(1)}`)
         .join(' ');
       return `<polyline fill="none" stroke="${color}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
     }
 
-    // Shaded area under overall growth curve
     const areaPoints = [
       `${xAt(0).toFixed(1)},${yAt(0).toFixed(1)}`,
       ...timeline.map((pt, idx) => `${xAt(idx).toFixed(1)},${yAt(pt.overall).toFixed(1)}`),
@@ -69,12 +68,7 @@
     ].join(' ');
 
     const subLines = showSkillLines
-      ? [
-          polylineFor('js_debug', '#0284c7', 1.6, '4 3'),
-          polylineFor('data_sql', '#059669', 1.6, '4 3'),
-          polylineFor('ui_fix', '#d97706', 1.6, '4 3'),
-          polylineFor('sys_logic', '#7c3aed', 1.6, '4 3')
-        ].join('')
+      ? skillKeys.map((k, idx) => polylineFor(k, TRACK_COLORS[idx % TRACK_COLORS.length], 1.6, '4 3')).join('')
       : '';
 
     const overallLine = polylineFor('overall', '#4338ca', 3, '');
@@ -104,9 +98,10 @@
   }
 
   function createRecruiterView(container, appApi) {
+    let viewMode = 'cards'; // 'cards' | 'leaderboard'
+    let pathFilter = 'all'; // 'all' | 'nocode' | 'coding'
     let roleFilter = 'all';
     let minScoreFilter = 0;
-    let skillFocusFilter = 'all';
     let sortBy = 'score'; // 'score' | 'growth' | 'integrity'
     let shortlistOnly = false;
     let searchQuery = '';
@@ -126,10 +121,10 @@
       const idx = shortlistedIds.indexOf(talentId);
       if (idx >= 0) {
         shortlistedIds.splice(idx, 1);
-        appApi.showToast(`Removed ${talentId} from blind shortlist.`, 'info');
+        appApi.showToast(`Removed ${talentId} from shortlist.`, 'info');
       } else {
         shortlistedIds.push(talentId);
-        appApi.showToast(`Shortlisted ${talentId} for skill-first interview!`, 'success');
+        appApi.showToast(`Shortlisted ${talentId} for blind interview!`, 'success');
       }
       saveShortlist();
       render();
@@ -151,12 +146,13 @@
     function filterAndSort(pool) {
       const q = searchQuery.trim().toLowerCase();
       const filtered = pool.filter((c) => {
+        if (pathFilter !== 'all' && c.pathId !== pathFilter) return false;
         if (roleFilter !== 'all' && c.targetRoleId !== roleFilter) return false;
         if (c.overallScore < minScoreFilter) return false;
-        if (skillFocusFilter !== 'all' && (c.skills[skillFocusFilter] || 0) < 75) return false;
         if (shortlistOnly && !shortlistedIds.includes(c.talentId)) return false;
         if (q) {
-          const hay = `${c.talentId} ${c.verificationCode} ${c.blindTag}`.toLowerCase();
+          const projStr = (c.provenProjects || []).join(' ');
+          const hay = `${c.talentId} ${c.verificationCode} ${c.blindTag} ${projStr}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -173,7 +169,7 @@
 
     function render() {
       const profile = appApi.getProfile();
-      const savedRole = appApi.loadStorage('skillpramaan_role_v1') || 'jr_fullstack';
+      const savedRole = appApi.loadStorage('skillpramaan_role_v1') || '';
       const pool = SP.MockTalent.getTalentPool(profile, savedRole);
       const filtered = filterAndSort(pool);
 
@@ -181,6 +177,7 @@
       if (selected) selectedTalentId = selected.talentId;
 
       const roleOptionsHtml = SP.JOB_ROLES
+        .filter((r) => pathFilter === 'all' || r.path === pathFilter)
         .map((r) => `<option value="${escapeHtml(r.id)}" ${roleFilter === r.id ? 'selected' : ''}>${escapeHtml(r.title)}</option>`)
         .join('');
 
@@ -190,30 +187,36 @@
               const roleMeta = SP.JOB_ROLES.find((r) => r.id === c.targetRoleId);
               const isSelected = selected && c.talentId === selected.talentId;
               const isShortlisted = shortlistedIds.includes(c.talentId);
+              const skillBadges = Object.keys(c.skills)
+                .map((k) => {
+                  const meta = SP.TRACK_META[k];
+                  return `<span class="badge">${escapeHtml(meta ? meta.shortName : k)} ${c.skills[k]}</span>`;
+                })
+                .join('');
+
               return `
                 <div class="candidate-card ${isSelected ? 'selected' : ''} ${c.isCurrentUser ? 'candidate-self' : ''}" data-talent-id="${escapeHtml(c.talentId)}">
                   <div class="row-between">
                     <div class="row-wrap">
                       <strong class="small">${escapeHtml(c.talentId)}</strong>
-                      ${c.isCurrentUser ? '<span class="badge badge-primary">You (Live Session)</span>' : ''}
-                      <span class="badge badge-success">+${c.growthDelta} pts growth</span>
+                      <span class="badge ${c.pathId === 'nocode' ? 'badge-success' : 'badge-primary'}">
+                        ${c.pathId === 'nocode' ? 'Non-Coding IT' : 'Coding Tech'}
+                      </span>
+                      ${c.isCurrentUser ? '<span class="badge badge-warning">You</span>' : ''}
                     </div>
                     <strong class="small" style="color:var(--primary);">${c.overallScore}/100</strong>
                   </div>
 
-                  <div class="xs muted">${escapeHtml(c.blindTag)} · Target: ${escapeHtml(roleMeta ? roleMeta.title : c.targetRoleId)}</div>
+                  <div class="xs muted">${escapeHtml(c.blindTag)} · ${escapeHtml(roleMeta ? roleMeta.title : '')}</div>
 
                   <div class="row-wrap xs">
-                    <span class="badge">JS ${c.skills.js_debug}</span>
-                    <span class="badge">SQL ${c.skills.data_sql}</span>
-                    <span class="badge">UI ${c.skills.ui_fix}</span>
-                    <span class="badge">Sys ${c.skills.sys_logic}</span>
-                    <span class="badge badge-success">Integrity ${c.integrityScore}%</span>
+                    ${skillBadges}
+                    <span class="badge badge-success">+${c.growthDelta} pts growth</span>
                   </div>
 
                   <div class="row-between" style="padding-top:4px;">
                     <button type="button" class="btn btn-sm btn-inspect-cand" data-talent-id="${escapeHtml(c.talentId)}">
-                      ${isSelected ? 'Viewing Timeline' : 'Inspect Growth →'}
+                      ${isSelected ? 'Viewing Timeline' : 'View Growth & Projects →'}
                     </button>
                     <button type="button" class="btn btn-sm ${isShortlisted ? 'btn-success' : ''} btn-shortlist-cand" data-talent-id="${escapeHtml(c.talentId)}">
                       ${isShortlisted ? 'Shortlisted ✓' : '+ Shortlist'}
@@ -226,16 +229,66 @@
         : `
           <div class="card-muted stack-sm">
             <strong class="small">No candidates match those filters.</strong>
-            <p class="xs muted">Try lowering the minimum score or clearing the search filter.</p>
             <button type="button" id="btn-reset-recruiter-filters" class="btn btn-sm" style="width:fit-content;">Reset Filters</button>
           </div>
         `;
+
+      const leaderboardHtml = `
+        <div class="card stack-md">
+          <div class="row-between">
+            <h3>Blind Performance Leaderboard</h3>
+            <span class="xs muted">Ranked purely by verified score &amp; weekly growth (zero college bias)</span>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table leaderboard-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Blind Talent ID</th>
+                  <th>Career Path</th>
+                  <th>Score</th>
+                  <th>Growth</th>
+                  <th>Integrity</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map((c, idx) => `
+                  <tr class="${c.isCurrentUser ? 'leaderboard-self-row' : ''}">
+                    <td><strong>#${idx + 1}</strong></td>
+                    <td><strong>${escapeHtml(c.talentId)}</strong>${c.isCurrentUser ? ' <span class="badge badge-warning">You</span>' : ''}</td>
+                    <td>${c.pathId === 'nocode' ? 'Non-Coding IT' : 'Coding Tech'}</td>
+                    <td><strong>${c.overallScore}/100</strong></td>
+                    <td><span class="badge badge-success">+${c.growthDelta} pts</span></td>
+                    <td>${c.integrityScore}%</td>
+                    <td>
+                      <button type="button" class="btn btn-sm btn-inspect-lb" data-talent-id="${escapeHtml(c.talentId)}">View Timeline</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
 
       let detailHtml = '';
       if (selected) {
         const roleMeta = SP.JOB_ROLES.find((r) => r.id === selected.targetRoleId);
         const isShortlisted = shortlistedIds.includes(selected.talentId);
         const verifyState = verifiedMap[selected.talentId];
+        const skillKeys = Object.keys(selected.skills);
+
+        const legendHtml = skillKeys
+          .map((k, idx) => {
+            const meta = SP.TRACK_META[k];
+            return `<span class="legend-chip"><span class="legend-swatch" style="background:${TRACK_COLORS[idx % TRACK_COLORS.length]};"></span>${escapeHtml(meta ? meta.shortName : k)}</span>`;
+          })
+          .join('');
+
+        const projectsHtml = (selected.provenProjects || []).length
+          ? `<div class="row-wrap">${selected.provenProjects.map((p) => `<span class="badge badge-primary">${escapeHtml(p)}</span>`).join('')}</div>`
+          : `<span class="xs muted">No verified tasks recorded yet.</span>`;
 
         const milestoneRows = selected.timeline
           .slice()
@@ -244,7 +297,7 @@
             <div class="milestone-item">
               <div class="row-between">
                 <span class="badge badge-primary">${escapeHtml(m.week)}</span>
-                <strong class="xs">Overall: ${m.overall}/100</strong>
+                <strong class="xs">Score: ${m.overall}/100</strong>
               </div>
               <p class="xs muted">${escapeHtml(m.milestone)}</p>
             </div>
@@ -256,57 +309,55 @@
             <div class="row-between">
               <div class="stack-sm" style="gap:3px;">
                 <div class="row-wrap">
-                  <span class="eyebrow">Blind Candidate Deep-Dive</span>
-                  ${selected.isCurrentUser ? '<span class="badge badge-success">Your Live Profile</span>' : ''}
+                  <span class="eyebrow">Candidate Deep-Dive</span>
+                  <span class="badge ${selected.pathId === 'nocode' ? 'badge-success' : 'badge-primary'}">
+                    ${selected.pathId === 'nocode' ? 'Non-Coding IT' : 'Coding Tech'}
+                  </span>
                 </div>
                 <h3>${escapeHtml(selected.talentId)}</h3>
-                <span class="xs muted">
-                  ${escapeHtml(selected.blindTag)} · ${escapeHtml(roleMeta ? roleMeta.title : '')}
-                </span>
+                <span class="xs muted">${escapeHtml(selected.blindTag)} · ${escapeHtml(roleMeta ? roleMeta.title : '')}</span>
               </div>
               <button type="button" id="btn-detail-shortlist" class="btn btn-sm ${isShortlisted ? 'btn-success' : 'btn-primary'}" data-talent-id="${escapeHtml(selected.talentId)}">
-                ${isShortlisted ? 'Shortlisted for Interview ✓' : 'Shortlist Candidate'}
+                ${isShortlisted ? 'Shortlisted ✓' : 'Shortlist Candidate'}
               </button>
             </div>
 
-            <!-- Skill Growth Timeline SVG -->
             <div class="card-muted stack-sm">
               <div class="row-between">
-                <strong class="small">Visual Skill Growth Timeline (${selected.weeksActive} Weeks)</strong>
+                <strong class="small">Skill Growth Timeline (${selected.weeksActive} Weeks)</strong>
                 <label class="xs" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
                   <input type="checkbox" id="toggle-skill-lines" ${showSkillBreakdownLines ? 'checked' : ''} />
-                  Show all 4 skill tracks
+                  Show all 4 skills
                 </label>
               </div>
-              ${renderGrowthTimelineSvg(selected.timeline, showSkillBreakdownLines)}
+              ${renderGrowthTimelineSvg(selected.timeline, skillKeys, showSkillBreakdownLines)}
               <div class="row-wrap xs muted" style="justify-content:center;">
                 <span class="legend-chip"><span class="legend-swatch" style="background:#4338ca;"></span>Overall</span>
-                ${showSkillBreakdownLines ? `
-                  <span class="legend-chip"><span class="legend-swatch" style="background:#0284c7;"></span>JS</span>
-                  <span class="legend-chip"><span class="legend-swatch" style="background:#059669;"></span>SQL</span>
-                  <span class="legend-chip"><span class="legend-swatch" style="background:#d97706;"></span>UI</span>
-                  <span class="legend-chip"><span class="legend-swatch" style="background:#7c3aed;"></span>System</span>
-                ` : ''}
+                ${showSkillBreakdownLines ? legendHtml : ''}
               </div>
             </div>
 
-            <!-- Credential Quick-Verify inside Recruiter Inspector -->
+            <div class="stack-sm">
+              <strong class="small">Verified Real-World Projects &amp; Tasks</strong>
+              ${projectsHtml}
+            </div>
+
             <div class="card-muted row-between">
               <div class="stack-sm" style="gap:2px;">
-                <span class="xs muted">Blind Proof Code: <strong>${escapeHtml(selected.verificationCode)}</strong></span>
-                <span class="xs ${verifyState && verifyState.valid ? 'badge-success' : ''}">
+                <span class="xs muted">Proof Code: <strong>${escapeHtml(selected.verificationCode)}</strong></span>
+                <span class="xs">
                   ${verifyState && verifyState.valid
                     ? 'SHA-256 Signature Verified Authentic'
                     : `College & Marks Hidden · Integrity ${selected.integrityScore}%`}
                 </span>
               </div>
               <button type="button" id="btn-recruiter-verify" class="btn btn-sm">
-                ${verifyState && verifyState.valid ? 'Verified ✓' : 'Verify Proof Hash'}
+                ${verifyState && verifyState.valid ? 'Verified ✓' : 'Verify Proof'}
               </button>
             </div>
 
             <div class="stack-sm">
-              <strong class="small">Verified Weekly Learning Milestones</strong>
+              <strong class="small">Weekly Progress Milestones</strong>
               <div class="milestone-list">${milestoneRows}</div>
             </div>
           </div>
@@ -315,24 +366,31 @@
 
       container.innerHTML = `
         <div class="stack-lg">
-          <!-- Recruiter Header & Bias-Free Banner -->
           <div class="card stack-md">
             <div class="row-between">
               <div>
-                <span class="eyebrow">Tab 4 · Bias-Free Recruiter Discovery</span>
-                <h2 style="margin-top:6px;">Discover Talent by Proven Skills &amp; Growth Velocity</h2>
+                <span class="eyebrow">Step 4 · Recruiter Discovery</span>
+                <h2 style="margin-top:6px;">Find Talent by Proven Skills (Coding &amp; Non-Coding)</h2>
               </div>
               <div class="row-wrap">
                 <span class="badge badge-success">Zero College / CGPA Filters</span>
-                <span class="badge badge-primary">Shortlisted: ${shortlistedIds.length}</span>
+                <button type="button" id="btn-view-cards" class="btn btn-sm ${viewMode === 'cards' ? 'btn-primary' : ''}">Candidate Cards</button>
+                <button type="button" id="btn-view-lb" class="btn btn-sm ${viewMode === 'leaderboard' ? 'btn-primary' : ''}">Leaderboard</button>
               </div>
             </div>
 
-            <!-- Filter Bar -->
             <div class="recruiter-filters-grid">
               <div class="stack-sm">
-                <label for="rec-search" class="xs" style="font-weight:700;">Search Talent ID / Proof Code</label>
-                <input id="rec-search" type="search" class="text-input" placeholder="e.g. SP-IND-94B2 or PRAMAAN" value="${escapeHtml(searchQuery)}" />
+                <label for="rec-search" class="xs" style="font-weight:700;">Search ID / Project / Code</label>
+                <input id="rec-search" type="search" class="text-input" placeholder="e.g. Helpdesk, SQL, SP-IND" value="${escapeHtml(searchQuery)}" />
+              </div>
+              <div class="stack-sm">
+                <label for="rec-path" class="xs" style="font-weight:700;">Career Path</label>
+                <select id="rec-path" class="select-input">
+                  <option value="all" ${pathFilter === 'all' ? 'selected' : ''}>All Paths (Coding + No-Code)</option>
+                  <option value="nocode" ${pathFilter === 'nocode' ? 'selected' : ''}>Non-Coding IT &amp; Polytechnic</option>
+                  <option value="coding" ${pathFilter === 'coding' ? 'selected' : ''}>Coding &amp; Web Tech</option>
+                </select>
               </div>
               <div class="stack-sm">
                 <label for="rec-role" class="xs" style="font-weight:700;">Target Role</label>
@@ -342,29 +400,19 @@
                 </select>
               </div>
               <div class="stack-sm">
-                <label for="rec-skill" class="xs" style="font-weight:700;">Skill Specialty (&gt;= 75)</label>
-                <select id="rec-skill" class="select-input">
-                  <option value="all" ${skillFocusFilter === 'all' ? 'selected' : ''}>All Verified Skills</option>
-                  <option value="js_debug" ${skillFocusFilter === 'js_debug' ? 'selected' : ''}>JS &amp; Logic Debugging (75+)</option>
-                  <option value="data_sql" ${skillFocusFilter === 'data_sql' ? 'selected' : ''}>Data &amp; SQL Thinking (75+)</option>
-                  <option value="ui_fix" ${skillFocusFilter === 'ui_fix' ? 'selected' : ''}>UI &amp; Accessibility (75+)</option>
-                  <option value="sys_logic" ${skillFocusFilter === 'sys_logic' ? 'selected' : ''}>System &amp; Edge Cases (75+)</option>
-                </select>
-              </div>
-              <div class="stack-sm">
-                <label for="rec-min-score" class="xs" style="font-weight:700;">Minimum Overall Score</label>
+                <label for="rec-min-score" class="xs" style="font-weight:700;">Minimum Score</label>
                 <select id="rec-min-score" class="select-input">
                   <option value="0" ${minScoreFilter === 0 ? 'selected' : ''}>Any Score</option>
-                  <option value="65" ${minScoreFilter === 65 ? 'selected' : ''}>65+ (Applied Builder)</option>
+                  <option value="65" ${minScoreFilter === 65 ? 'selected' : ''}>65+ (Job-Ready)</option>
                   <option value="75" ${minScoreFilter === 75 ? 'selected' : ''}>75+ (Strong)</option>
-                  <option value="80" ${minScoreFilter === 80 ? 'selected' : ''}>80+ (Production Ready)</option>
+                  <option value="80" ${minScoreFilter === 80 ? 'selected' : ''}>80+ (Pro Ready)</option>
                 </select>
               </div>
               <div class="stack-sm">
-                <label for="rec-sort" class="xs" style="font-weight:700;">Rank Candidates By</label>
+                <label for="rec-sort" class="xs" style="font-weight:700;">Sort By</label>
                 <select id="rec-sort" class="select-input">
                   <option value="score" ${sortBy === 'score' ? 'selected' : ''}>Highest Proven Score</option>
-                  <option value="growth" ${sortBy === 'growth' ? 'selected' : ''}>Fastest Growth Velocity</option>
+                  <option value="growth" ${sortBy === 'growth' ? 'selected' : ''}>Fastest Growth</option>
                   <option value="integrity" ${sortBy === 'integrity' ? 'selected' : ''}>Highest Integrity %</option>
                 </select>
               </div>
@@ -374,14 +422,15 @@
               <span class="xs muted">Showing <strong>${filtered.length}</strong> of ${pool.length} blind-verified profiles</span>
               <div class="row-wrap">
                 <button type="button" id="btn-shortlist-filter" class="btn btn-sm ${shortlistOnly ? 'btn-primary' : ''}">
-                  ${shortlistOnly ? `Showing Shortlisted (${shortlistedIds.length})` : `Shortlisted Only (${shortlistedIds.length})`}
+                  ${shortlistOnly ? `Shortlisted Only (${shortlistedIds.length})` : `Shortlisted (${shortlistedIds.length})`}
                 </button>
                 <button type="button" id="btn-clear-filters" class="btn btn-sm btn-ghost">Reset</button>
               </div>
             </div>
           </div>
 
-          <!-- Split Discovery List + Visual Timeline Inspector -->
+          ${viewMode === 'leaderboard' ? leaderboardHtml : ''}
+
           <div class="recruiter-split">
             <div class="stack-sm">${candidateCardsHtml}</div>
             <div>${detailHtml}</div>
@@ -389,7 +438,15 @@
         </div>
       `;
 
-      // Bind filter controls
+      container.querySelector('#btn-view-cards').addEventListener('click', () => {
+        viewMode = 'cards';
+        render();
+      });
+      container.querySelector('#btn-view-lb').addEventListener('click', () => {
+        viewMode = 'leaderboard';
+        render();
+      });
+
       container.querySelector('#rec-search').addEventListener('input', (e) => {
         searchQuery = e.target.value;
         render();
@@ -400,13 +457,14 @@
         }
       });
 
-      container.querySelector('#rec-role').addEventListener('change', (e) => {
-        roleFilter = e.target.value;
+      container.querySelector('#rec-path').addEventListener('change', (e) => {
+        pathFilter = e.target.value;
+        roleFilter = 'all';
         render();
       });
 
-      container.querySelector('#rec-skill').addEventListener('change', (e) => {
-        skillFocusFilter = e.target.value;
+      container.querySelector('#rec-role').addEventListener('change', (e) => {
+        roleFilter = e.target.value;
         render();
       });
 
@@ -426,9 +484,9 @@
       });
 
       const resetFn = () => {
+        pathFilter = 'all';
         roleFilter = 'all';
         minScoreFilter = 0;
-        skillFocusFilter = 'all';
         sortBy = 'score';
         shortlistOnly = false;
         searchQuery = '';
@@ -438,8 +496,7 @@
       const emptyReset = container.querySelector('#btn-reset-recruiter-filters');
       if (emptyReset) emptyReset.addEventListener('click', resetFn);
 
-      // Candidate selection & shortlist buttons
-      container.querySelectorAll('.btn-inspect-cand').forEach((btn) => {
+      container.querySelectorAll('.btn-inspect-cand, .btn-inspect-lb').forEach((btn) => {
         btn.addEventListener('click', () => {
           selectedTalentId = btn.dataset.talentId;
           render();

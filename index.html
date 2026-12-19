@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4338ca" />
+  <meta name="description" content="SkillPramaan — Proof over degrees. Adaptive skill verification, blind cryptographic credentials, and bias-free talent discovery." />
+  <title>SkillPramaan — Proof Over Degrees</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles/main.css?v=4" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar" role="banner">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">SP</div>
+          <div class="brand-text">
+            <span class="brand-name">SkillPramaan</span>
+            <span class="brand-tag">Proof over degrees · Bias-free talent</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div id="global-integrity-pill" class="status-pill status-neutral" title="Live session integrity status">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="global-integrity-label">Ready · 100% Integrity</span>
+          </div>
+          <button
+            id="low-data-toggle"
+            type="button"
+            class="btn-toggle"
+            aria-pressed="false"
+            title="Switch to high-contrast, zero-animation mode for budget phones and harsh sunlight"
+          >
+            <span class="toggle-icon" aria-hidden="true">⚡</span>
+            <span id="low-data-label">Low-Data Mode</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop Tab Bar -->
+      <nav class="nav-tabs nav-desktop" aria-label="Main sections">
+        <button type="button" class="nav-tab active" data-tab="assess" aria-current="page">
+          <span class="tab-num">1</span>
+          <span class="tab-title">Assess</span>
+          <span class="tab-sub">Adaptive Lab</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="roadmap">
+          <span class="tab-num">2</span>
+          <span class="tab-title">Gap &amp; Roadmap</span>
+          <span class="tab-sub">Free Path</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="proof">
+          <span class="tab-num">3</span>
+          <span class="tab-title">Verifiable Proof</span>
+          <span class="tab-sub">Blind Card</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="recruiter">
+          <span class="tab-num">4</span>
+          <span class="tab-title">Recruiter View</span>
+          <span class="tab-sub">Skill Discovery</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Toast Notification Banner (Anti-cheat & Action feedback) -->
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Main Content Views -->
+    <main id="main-content" class="main-content" tabindex="-1">
+      <section id="view-assess" class="tab-panel active" aria-label="Adaptive Skill Assessment"></section>
+      <section id="view-roadmap" class="tab-panel" hidden aria-label="Skill Gap and Learning Roadmap"></section>
+      <section id="view-proof" class="tab-panel" hidden aria-label="Verifiable Blind Skill Proof"></section>
+      <section id="view-recruiter" class="tab-panel" hidden aria-label="Recruiter Skill Discovery"></section>
+    </main>
+
+    <!-- Mobile Sticky Bottom Navigation -->
+    <nav class="nav-mobile" aria-label="Mobile navigation">
+      <button type="button" class="nav-mobile-btn active" data-tab="assess" aria-current="page">
+        <span class="mobile-tab-badge">1</span>
+        <span>Assess</span>
+      </button>
+      <button type="button" class="nav-mobile-btn" data-tab="roadmap">
+        <span class="mobile-tab-badge">2</span>
+        <span>Roadmap</span>
+      </button>
+      <button type="button" class="nav-mobile-btn" data-tab="proof">
+        <span class="mobile-tab-badge">3</span>
+        <span>Proof</span>
+      </button>
+      <button type="button" class="nav-mobile-btn" data-tab="recruiter">
+        <span class="mobile-tab-badge">4</span>
+        <span>Recruiter</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modular Application Scripts (Zero-CORS compatible on file://, localhost, and HTTPS) -->
+  <script defer src="js/data/challenges.js?v=4"></script>
+  <script defer src="js/data/rolesAndRoadmaps.js?v=4"></script>
+  <script defer src="js/data/mockTalent.js?v=4"></script>
+  <script defer src="js/engine/evaluator.js?v=4"></script>
+  <script defer src="js/engine/proctor.js?v=4"></script>
+  <script defer src="js/engine/adaptive.js?v=4"></script>
+  <script defer src="js/engine/gapPlanner.js?v=4"></script>
+  <script defer src="js/crypto/proofEngine.js?v=4"></script>
+  <script defer src="js/ui/assessView.js?v=4"></script>
+  <script defer src="js/ui/roadmapView.js?v=4"></script>
+  <script defer src="js/ui/proofView.js?v=4"></script>
+  <script defer src="js/ui/recruiterView.js?v=4"></script>
+  <script defer src="js/main.js?v=4"></script>
+</body>
+</html>

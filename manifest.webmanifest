@@ -1,0 +1,9 @@
+{
+  "name": "SkillPramaan — Proof Over Degrees",
+  "short_name": "SkillPramaan",
+  "description": "Adaptive skill verification, free learning roadmaps, cryptographic blind proof cards, and bias-free recruiter discovery.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4338ca"
+}

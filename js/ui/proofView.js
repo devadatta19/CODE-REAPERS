@@ -2,7 +2,6 @@
   'use strict';
 
   const SP = (global.SkillPramaan = global.SkillPramaan || {});
-
   const CRED_KEY = 'skillpramaan_credential_v1';
 
   function escapeHtml(str) {
@@ -49,8 +48,8 @@
       verificationResult = await SP.ProofEngine.verifyCredential(workingCredential);
       appApi.showToast(
         verificationResult.valid
-          ? 'Proof verified authentic!'
-          : 'Tamper detected: edited score does not match!',
+          ? 'Genuine card! Nobody altered these scores.'
+          : 'Fake edit caught! These scores were changed.',
         verificationResult.valid ? 'success' : 'danger'
       );
       render();
@@ -65,7 +64,7 @@
       workingCredential.payload.overallScore = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
 
       verificationResult = await SP.ProofEngine.verifyCredential(workingCredential);
-      appApi.showToast(`Changed ${trackKey} to ${clamped} — check Tamper Alert below!`, 'warning');
+      appApi.showToast(`Changed score to ${clamped} — notice the warning below!`, 'warning');
       render();
     }
 
@@ -73,15 +72,15 @@
       const fresh = syncFromProfile(true);
       if (fresh) {
         verificationResult = await SP.ProofEngine.verifyCredential(workingCredential);
-        appApi.showToast('Restored genuine sealed card.', 'success');
+        appApi.showToast('Original genuine card restored.', 'success');
       }
       render();
     }
 
-    function copyText(text, label) {
+    function copyText(text) {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         navigator.clipboard.writeText(text).then(
-          () => appApi.showToast(`${label} copied.`, 'success'),
+          () => appApi.showToast('Card code copied!', 'success'),
           () => appApi.showToast(`Code: ${text}`, 'info')
         );
       } else {
@@ -92,30 +91,22 @@
     function renderEmptyState() {
       container.innerHTML = `
         <div class="card upcoming-card stack-md">
-          <span class="eyebrow">Step 3 · Blind Skill Proof Card</span>
-          <h2>Get Your Tamper-Proof Skill Card</h2>
+          <span class="eyebrow">Trusted Skill Card</span>
+          <h2>Get Your Bias-Free Skill Card</h2>
           <p class="muted">
-            Finish Tab 1 (Coding or Non-Coding IT) or load a Demo to get a Blind Skill Card that hides your
-            college, marks, and personal info behind a tamper-proof digital seal.
+            Once a student finishes the 5-task skill check (or loads a sample), they get an official card that hides their
+            name, college, and school marks—and catches any fake editing.
           </p>
           <div class="row-wrap">
-            <button type="button" id="proof-goto-assess" class="btn btn-primary">Take Skill Check</button>
-            <button type="button" id="proof-load-nocode" class="btn">Demo: Non-Coding IT Card</button>
-            <button type="button" id="proof-load-demo" class="btn">Demo: Coding Card</button>
+            <button type="button" id="proof-goto-assess" class="btn btn-primary">Take 5-Task Skill Check</button>
+            <button type="button" id="proof-load-iti" class="btn">Try Sample Card (Pradeep · ITI)</button>
           </div>
         </div>
       `;
 
       container.querySelector('#proof-goto-assess').addEventListener('click', () => appApi.switchTab('assess'));
-      container.querySelector('#proof-load-nocode').addEventListener('click', () => {
-        appApi.saveProfile(SP.Adaptive.createPresetReport('nocode'));
-        syncFromProfile(true);
-        render();
-      });
-      container.querySelector('#proof-load-demo').addEventListener('click', () => {
-        appApi.saveProfile(SP.Adaptive.createPresetReport('strong'));
-        syncFromProfile(true);
-        render();
+      container.querySelector('#proof-load-iti').addEventListener('click', () => {
+        appApi.quickDemoAccount('pradeep_iti');
       });
     }
 
@@ -141,28 +132,19 @@
           return `
             <div class="proof-skill-chip ${changed ? 'tampered-chip' : ''}">
               <span class="xs muted">${escapeHtml(meta ? meta.shortName : trackKey)}</span>
-              <strong class="small">${score}/100 ${changed ? `(was ${origScore})` : ''}</strong>
+              <strong class="small">${score} / 100 ${changed ? `(real: ${origScore})` : ''}</strong>
             </div>
           `;
         })
         .join('');
 
-      const redactedPillsHtml = genuineCred.redactedFields
-        .map((rf) => `
-          <div class="redacted-row">
-            <span class="xs" style="font-weight:700;">${escapeHtml(rf.field)}</span>
-            <span class="redacted-mask xs">${escapeHtml(rf.hiddenValue)}</span>
-          </div>
-        `)
-        .join('');
-
       const projectsHtml = (genuineCred.provenProjects || []).length
-        ? `<div class="row-wrap">${genuineCred.provenProjects.map((p) => `<span class="badge badge-primary">${escapeHtml(p)}</span>`).join('')}</div>`
-        : `<span class="xs muted">Projects verified during assessment appear here.</span>`;
+        ? `<ul class="spec-list small">${genuineCred.provenProjects.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`
+        : `<span class="xs muted">Completed tasks will appear here.</span>`;
 
       let verifyBannerHtml = `
         <div class="card-muted row-between">
-          <span class="small muted">Click <strong>Verify Credential</strong> to confirm nobody edited these scores.</span>
+          <span class="small muted">Press this button to make sure nobody edited or faked the marks on this card.</span>
           <button type="button" id="btn-verify-cred" class="btn btn-primary">Verify Credential</button>
         </div>
       `;
@@ -171,26 +153,12 @@
         verifyBannerHtml = `
           <div class="verify-result-box ${isVerified ? 'verify-pass' : 'verify-fail'} stack-sm">
             <div class="row-between">
+              <strong class="small">
+                ${isVerified ? '✓ Genuine Card! All scores match the original lock.' : '✗ Fake Edit Caught! Someone changed these scores.'}
+              </strong>
               <div class="row-wrap">
-                <span class="badge ${isVerified ? 'badge-success' : 'badge-danger'}">
-                  ${isVerified ? 'VERIFIED AUTHENTIC · HASH MATCH' : 'TAMPER DETECTED · INVALID'}
-                </span>
-                <strong>${escapeHtml(verificationResult.recomputedCode)}</strong>
-              </div>
-              <div class="row-wrap">
-                <button type="button" id="btn-verify-cred" class="btn btn-sm">Re-Verify</button>
+                <button type="button" id="btn-verify-cred" class="btn btn-sm">Check Again</button>
                 ${isTampered ? `<button type="button" id="btn-restore-cred" class="btn btn-sm btn-success">Restore Genuine Card</button>` : ''}
-              </div>
-            </div>
-            <p class="small">${escapeHtml(verificationResult.reason)}</p>
-            <div class="hash-compare-grid xs">
-              <div>
-                <strong>Original Seal:</strong>
-                <code class="hash-line">${escapeHtml(verificationResult.expectedHash)}</code>
-              </div>
-              <div>
-                <strong>Live Check:</strong>
-                <code class="hash-line ${isTampered ? 'hash-mismatch' : 'hash-match'}">${escapeHtml(verificationResult.computedHash)}</code>
               </div>
             </div>
           </div>
@@ -201,29 +169,24 @@
         ? `
           <div class="bias-compare-grid">
             <div class="card-muted stack-sm" style="border-color:var(--danger-border);background:var(--danger-soft);">
-              <strong class="small" style="color:var(--danger);">Old Marks-Based Resume</strong>
+              <strong class="small" style="color:var(--danger);">Old Marks Resume (Unfair)</strong>
               <ul class="spec-list xs">
-                <li><strong>Example:</strong> Pradeep has strong hands-on skills but 58% marks.</li>
-                <li><strong>Problem:</strong> Auto-rejected by 70% college/CGPA cutoff before any test.</li>
-                <li><strong>Certificates:</strong> Video completion certificates don't prove real work.</li>
+                <li>Shows college name, marks %, age &amp; hometown.</li>
+                <li>Skilled learners like Pradeep (58% marks) get rejected automatically.</li>
               </ul>
             </div>
             <div class="card-muted stack-sm" style="border-color:var(--success-border);background:var(--success-soft);">
-              <strong class="small" style="color:var(--success);">SkillPramaan Blind Proof Card</strong>
+              <strong class="small" style="color:var(--success);">SkillPramaan Card (Fair)</strong>
               <ul class="spec-list xs">
-                <li><strong>Identity:</strong> ${escapeHtml(payload.talentId)} (Name, College &amp; Marks hidden)</li>
-                <li><strong>Proven Skill:</strong> ${payload.overallScore}/100 + verified mini-projects</li>
-                <li><strong>Trust Lock:</strong> Tamper-proof SHA-256 seal + ${payload.integrityScore}% integrity</li>
+                <li>Hides name, college, marks, DOB &amp; address behind ID ${escapeHtml(payload.talentId)}.</li>
+                <li>Shows real tasks solved (${payload.overallScore}/100) + locked against fake edits.</li>
               </ul>
             </div>
           </div>
         `
         : '';
 
-      const issuedLabel = new Date(payload.issuedAt).toLocaleString([], {
-        dateStyle: 'medium',
-        timeStyle: 'short'
-      });
+      const issuedLabel = new Date(payload.issuedAt).toLocaleDateString([], { dateStyle: 'medium' });
 
       const selectOptsHtml = skillKeys
         .map((k) => {
@@ -236,33 +199,20 @@
         <div class="stack-lg">
           <div id="proof-controls-top" class="row-between">
             <div>
-              <span class="eyebrow">Step 3 · Bias-Free Skill Proof Card</span>
-              <h2 style="margin-top:6px;">Your Verified Blind Card</h2>
+              <h2>Trusted Skill Card</h2>
+              <p class="small muted">College name, school marks &amp; personal info are hidden so everyone gets a fair chance.</p>
             </div>
-            <div class="row-wrap">
-              <button type="button" id="btn-toggle-bias-compare" class="btn btn-sm">
-                ${compareBiasMode ? 'Hide Comparison' : 'Compare vs Marks Resume'}
-              </button>
-              <button type="button" id="btn-copy-code" class="btn btn-sm">Copy Code</button>
-              <button type="button" id="btn-print-proof" class="btn btn-sm">Print / Save PDF</button>
-            </div>
+            <button type="button" id="btn-copy-code" class="btn btn-sm">Copy Card Code</button>
           </div>
-
-          ${biasCompareHtml}
 
           <div class="proof-card ${isVerified ? 'proof-card-valid' : ''} ${isTampered ? 'proof-card-tampered' : ''}">
             <div class="proof-card-header">
               <div class="stack-sm" style="gap:4px;">
-                <span class="xs" style="opacity:0.85;letter-spacing:0.06em;text-transform:uppercase;font-weight:700;">
-                  SkillPramaan · Blind Skill Passport (${escapeHtml(payload.pathId === 'nocode' ? 'Non-Coding IT' : 'Coding Tech')})
+                <span class="xs" style="opacity:0.9;font-weight:700;">
+                  OFFICIAL SKILL CARD · ${escapeHtml(SP.PATH_META && SP.PATH_META[payload.pathId] ? SP.PATH_META[payload.pathId].shortName : payload.pathId)}
                 </span>
-                <div class="row-wrap">
-                  <h3 style="color:#ffffff;">${escapeHtml(payload.talentId)}</h3>
-                  <span class="badge" style="background:rgba(255,255,255,0.16);color:#ffffff;border-color:rgba(255,255,255,0.3);">
-                    College &amp; Marks Hidden
-                  </span>
-                </div>
-                <span class="xs" style="opacity:0.85;">Issued ${escapeHtml(issuedLabel)} · ${payload.roundsCompleted} Proctored Tasks</span>
+                <h3 style="color:#ffffff;">ID: ${escapeHtml(payload.talentId)}</h3>
+                <span class="xs" style="opacity:0.85;">Checked on ${escapeHtml(issuedLabel)} · Personal details hidden for fairness</span>
               </div>
 
               <div class="proof-score-pill">
@@ -275,71 +225,57 @@
               <div class="proof-main-grid">
                 <div class="stack-md">
                   <div class="stack-sm">
-                    <strong class="xs muted" style="text-transform:uppercase;">Verified Skills</strong>
+                    <strong class="small">Skills Proven</strong>
                     <div class="proof-skills-grid">${skillRowsHtml}</div>
                   </div>
 
                   <div class="stack-sm">
-                    <strong class="xs muted" style="text-transform:uppercase;">Proven Real-World Tasks / Projects</strong>
+                    <strong class="small">Real Tasks Completed</strong>
                     ${projectsHtml}
-                  </div>
-
-                  <div class="stack-sm">
-                    <strong class="xs muted" style="text-transform:uppercase;">Personal Bias Fields Hidden</strong>
-                    <div class="stack-sm">${redactedPillsHtml}</div>
                   </div>
                 </div>
 
                 <div class="proof-seal-panel">
                   ${SP.ProofEngine.renderHashMatrixSvg(workingCredential.proofHash)}
-                  <div class="stack-sm" style="gap:3px;text-align:center;">
-                    <span class="xs" style="font-weight:800;">${escapeHtml(workingCredential.verificationCode)}</span>
-                    <span class="xs muted">Integrity: ${payload.integrityScore}% · Paste Blocks: ${payload.pasteAttempts}</span>
-                  </div>
-                  <div class="hash-box-mini">
-                    <span class="xs muted" style="font-weight:700;">SHA-256 Seal</span>
-                    <code class="hash-line">${escapeHtml(workingCredential.proofHash)}</code>
-                  </div>
+                  <strong class="small">${escapeHtml(workingCredential.verificationCode)}</strong>
+                  <span class="xs muted">${payload.integrityScore >= 90 ? 'Honest Test ✓' : `${payload.integrityScore}% Honest`}</span>
                 </div>
               </div>
             </div>
           </div>
 
           ${verifyBannerHtml}
+          ${biasCompareHtml}
 
-          <div id="proof-tamper-lab" class="card stack-md">
-            <div class="row-between">
-              <div class="stack-sm" style="gap:2px;">
-                <h3>Test Tamper Protection (For Judges)</h3>
-                <p class="small muted">Edit any score below to see how the digital seal catches fake edits immediately.</p>
-              </div>
+          <details id="proof-tamper-lab" class="details-drawer">
+            <summary>More Options: Test Fake Marks · Compare Old Resume · Print PDF</summary>
+            <div class="stack-md" style="padding-top:14px;">
               <div class="row-wrap">
-                <button type="button" id="btn-sim-tamper" class="btn btn-sm" style="border-color:var(--danger-border);color:var(--danger);">
-                  Simulate Fake Edit (→ 99)
-                </button>
+                <button type="button" id="btn-toggle-bias-compare" class="btn btn-sm">${compareBiasMode ? 'Hide Resume Comparison' : 'Compare vs Old Resume'}</button>
+                <button type="button" id="btn-print-proof" class="btn btn-sm">Print / Save PDF</button>
+                <button type="button" id="btn-sim-tamper" class="btn btn-sm" style="border-color:var(--danger-border);color:var(--danger);">Test Fake Edit (→ 99)</button>
                 <button type="button" id="btn-restore-lab" class="btn btn-sm">Reset Genuine</button>
               </div>
-            </div>
 
-            <div class="tamper-controls-grid">
-              <div class="stack-sm">
-                <label for="tamper-track-select" class="xs" style="font-weight:700;">Skill to Edit</label>
-                <select id="tamper-track-select" class="select-input">${selectOptsHtml}</select>
+              <div class="tamper-controls-grid">
+                <div class="stack-sm">
+                  <label for="tamper-track-select" class="xs" style="font-weight:700;">Skill to Edit (Demo)</label>
+                  <select id="tamper-track-select" class="select-input">${selectOptsHtml}</select>
+                </div>
+                <div class="stack-sm">
+                  <label for="tamper-score-input" class="xs" style="font-weight:700;">Fake Score (0–100)</label>
+                  <input id="tamper-score-input" type="number" min="0" max="100" value="99" class="text-input" />
+                </div>
+                <div class="stack-sm" style="justify-content:flex-end;">
+                  <button type="button" id="btn-apply-tamper" class="btn btn-sm">Apply Edit &amp; Check</button>
+                </div>
               </div>
-              <div class="stack-sm">
-                <label for="tamper-score-input" class="xs" style="font-weight:700;">Fake Score (0–100)</label>
-                <input id="tamper-score-input" type="number" min="0" max="100" value="99" class="text-input" />
-              </div>
-              <div class="stack-sm" style="justify-content:flex-end;">
-                <button type="button" id="btn-apply-tamper" class="btn btn-sm">Apply Edit &amp; Check</button>
-              </div>
-            </div>
 
-            <div class="row-between" style="border-top:1px solid var(--border);padding-top:12px;">
-              <span class="xs muted">Next: see how companies discover Blind Cards by skill &amp; projects.</span>
-              <button type="button" id="btn-goto-recruiter" class="btn btn-sm btn-primary">Open Recruiter View →</button>
+              <div class="xs muted">
+                <strong>Digital Lock Code:</strong> <code>${escapeHtml(workingCredential.proofHash)}</code>
+              </div>
             </div>
-          </div>
+          </details>
         </div>
       `;
 
@@ -347,12 +283,8 @@
         compareBiasMode = !compareBiasMode;
         render();
       });
-      container.querySelector('#btn-copy-code').addEventListener('click', () => {
-        copyText(workingCredential.verificationCode, 'Verification code');
-      });
-      container.querySelector('#btn-print-proof').addEventListener('click', () => {
-        global.print();
-      });
+      container.querySelector('#btn-copy-code').addEventListener('click', () => copyText(workingCredential.verificationCode));
+      container.querySelector('#btn-print-proof').addEventListener('click', () => global.print());
 
       const verifyBtn = container.querySelector('#btn-verify-cred');
       if (verifyBtn) verifyBtn.addEventListener('click', runVerification);
@@ -361,16 +293,11 @@
       if (restoreBtn) restoreBtn.addEventListener('click', restoreGenuine);
 
       container.querySelector('#btn-restore-lab').addEventListener('click', restoreGenuine);
-      container.querySelector('#btn-sim-tamper').addEventListener('click', () => {
-        simulateTamper(firstTrackKey, 99);
-      });
+      container.querySelector('#btn-sim-tamper').addEventListener('click', () => simulateTamper(firstTrackKey, 99));
       container.querySelector('#btn-apply-tamper').addEventListener('click', () => {
         const track = container.querySelector('#tamper-track-select').value;
         const val = container.querySelector('#tamper-score-input').value;
         simulateTamper(track, val);
-      });
-      container.querySelector('#btn-goto-recruiter').addEventListener('click', () => {
-        appApi.switchTab('recruiter');
       });
     }
 

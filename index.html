@@ -7,16 +7,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SkillPramaan" />
-  <meta name="description" content="SkillPramaan — Proof over degrees. Adaptive skill verification, blind cryptographic credentials, and bias-free talent discovery." />
-  <title>SkillPramaan — Proof Over Degrees</title>
+  <meta name="description" content="SkillPramaan — Simple skill checks, free study plans, and trusted skill cards for students, parents, and employers." />
+  <title>SkillPramaan — Simple Skill Proof</title>
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=7" />
+  <link rel="stylesheet" href="styles/main.css?v=9" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Header -->
+    <!-- Clean, Uncluttered Header -->
     <header class="topbar" role="banner">
       <div class="topbar-accent-strip" aria-hidden="true"></div>
       <div class="topbar-inner">
@@ -24,7 +24,7 @@
           <div class="brand-mark" aria-hidden="true">SP</div>
           <div class="brand-text">
             <span class="brand-name">SkillPramaan</span>
-            <span class="brand-tag">Proof over degrees · Bias-free talent</span>
+            <span class="brand-tag">Skills first · Simple for everyone</span>
           </div>
         </div>
 
@@ -34,136 +34,127 @@
             type="button"
             class="btn btn-sm btn-primary"
             hidden
-            title="Install SkillPramaan as a full-screen offline app on your device"
           >
             📲 Install App
           </button>
-          <div id="global-integrity-pill" class="status-pill status-neutral" title="Live session integrity status">
-            <span class="dot" aria-hidden="true"></span>
-            <span id="global-integrity-label">Ready · 100% Integrity</span>
-          </div>
+          <button
+            id="btn-account-header"
+            type="button"
+            class="btn-toggle"
+            title="Sign in or check a student's saved history"
+          >
+            👤 Sign In
+          </button>
           <button
             id="btn-customize-toggle"
             type="button"
             class="btn-toggle"
             aria-expanded="false"
             aria-controls="customize-bar"
-            title="Change colour theme and text size"
+            title="Change colours, text size, or phone data mode"
           >
-            <span aria-hidden="true">🎨</span>
-            <span>Colours &amp; Size</span>
-          </button>
-          <button
-            id="low-data-toggle"
-            type="button"
-            class="btn-toggle"
-            aria-pressed="false"
-            title="Switch to high-contrast, zero-animation mode for budget phones and harsh sunlight"
-          >
-            <span aria-hidden="true">⚡</span>
-            <span id="low-data-label">Low-Data</span>
+            ⚙️ Settings
           </button>
         </div>
       </div>
 
-      <!-- Collapsible Colour & Readability Customizer -->
+      <!-- Clean All-in-One Settings Strip (Colours, Text Size, Low-Data) -->
       <div id="customize-bar" class="customize-bar" hidden>
         <div class="customize-inner">
           <div class="theme-swatches" role="group" aria-label="Colour theme">
-            <span class="xs muted" style="font-weight:700;">Theme:</span>
+            <span class="xs muted" style="font-weight:700;">Colours:</span>
             <button type="button" class="theme-chip active" data-theme="indigo">
-              <span class="theme-dot" style="background:#4338ca;"></span>Indigo
+              <span class="theme-dot" style="background:#4338ca;"></span>Blue
             </button>
             <button type="button" class="theme-chip" data-theme="bharat">
-              <span class="theme-dot" style="background:#ea580c;"></span>Bharat Saffron
+              <span class="theme-dot" style="background:#ea580c;"></span>Orange
             </button>
             <button type="button" class="theme-chip" data-theme="emerald">
-              <span class="theme-dot" style="background:#059669;"></span>Emerald
+              <span class="theme-dot" style="background:#059669;"></span>Green
             </button>
             <button type="button" class="theme-chip" data-theme="dark">
-              <span class="theme-dot" style="background:#0f172a;"></span>Dark Mode
+              <span class="theme-dot" style="background:#0f172a;"></span>Night
             </button>
           </div>
 
           <div class="row-wrap">
-            <span class="xs muted" style="font-weight:700;">Text Size:</span>
             <button type="button" id="btn-text-size" class="theme-chip" aria-pressed="false">
-              Aa · Normal
+              Aa · Big Text
+            </button>
+            <button type="button" id="low-data-toggle" class="theme-chip" aria-pressed="false">
+              ⚡ Fast Phone Mode
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Desktop Tab Bar -->
+      <!-- Simple 4-Tab Bar -->
       <nav class="nav-tabs nav-desktop" aria-label="Main sections">
         <button type="button" class="nav-tab active" data-tab="assess" aria-current="page">
           <span class="tab-num" aria-hidden="true">🎯</span>
-          <span class="tab-title">Assess</span>
-          <span class="tab-sub">Skill Check</span>
+          <span class="tab-title">Test &amp; Progress</span>
         </button>
         <button type="button" class="nav-tab" data-tab="roadmap">
           <span class="tab-num" aria-hidden="true">🗺️</span>
-          <span class="tab-title">Gap &amp; Roadmap</span>
-          <span class="tab-sub">Free Plan</span>
+          <span class="tab-title">Study Plan</span>
         </button>
         <button type="button" class="nav-tab" data-tab="proof">
           <span class="tab-num" aria-hidden="true">🛡️</span>
-          <span class="tab-title">Verifiable Proof</span>
-          <span class="tab-sub">Blind Card</span>
+          <span class="tab-title">Skill Card</span>
         </button>
         <button type="button" class="nav-tab" data-tab="recruiter">
-          <span class="tab-num" aria-hidden="true">🤝</span>
-          <span class="tab-title">Recruiter View</span>
-          <span class="tab-sub">Hire by Skill</span>
+          <span class="tab-num" aria-hidden="true">🏆</span>
+          <span class="tab-title">Hire &amp; Ranks</span>
         </button>
       </nav>
     </header>
 
-    <!-- Toast Notification Banner -->
     <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <div id="auth-modal-root" hidden></div>
 
-    <!-- Main Content Views -->
     <main id="main-content" class="main-content" tabindex="-1">
-      <section id="view-assess" class="tab-panel active" aria-label="Adaptive Skill Assessment"></section>
-      <section id="view-roadmap" class="tab-panel" hidden aria-label="Skill Gap and Learning Roadmap"></section>
-      <section id="view-proof" class="tab-panel" hidden aria-label="Verifiable Blind Skill Proof"></section>
-      <section id="view-recruiter" class="tab-panel" hidden aria-label="Recruiter Skill Discovery"></section>
+      <section id="view-assess" class="tab-panel active" aria-label="Skill Check and Ward Progress"></section>
+      <section id="view-roadmap" class="tab-panel" hidden aria-label="Free Study Plan"></section>
+      <section id="view-proof" class="tab-panel" hidden aria-label="Trusted Skill Card"></section>
+      <section id="view-recruiter" class="tab-panel" hidden aria-label="Hiring and Top Performers"></section>
     </main>
 
     <!-- Mobile Sticky Bottom Navigation -->
     <nav class="nav-mobile" aria-label="Mobile navigation">
       <button type="button" class="nav-mobile-btn active" data-tab="assess" aria-current="page">
         <span class="mobile-tab-badge" aria-hidden="true">🎯</span>
-        <span>Assess</span>
+        <span>Test</span>
       </button>
       <button type="button" class="nav-mobile-btn" data-tab="roadmap">
         <span class="mobile-tab-badge" aria-hidden="true">🗺️</span>
-        <span>Roadmap</span>
+        <span>Plan</span>
       </button>
       <button type="button" class="nav-mobile-btn" data-tab="proof">
         <span class="mobile-tab-badge" aria-hidden="true">🛡️</span>
-        <span>Proof</span>
+        <span>Card</span>
       </button>
       <button type="button" class="nav-mobile-btn" data-tab="recruiter">
-        <span class="mobile-tab-badge" aria-hidden="true">🤝</span>
-        <span>Recruiters</span>
+        <span class="mobile-tab-badge" aria-hidden="true">🏆</span>
+        <span>Ranks</span>
       </button>
     </nav>
   </div>
 
-  <!-- Modular Application Scripts (Zero-CORS compatible on file://, localhost, and HTTPS) -->
-  <script defer src="js/data/challenges.js?v=7"></script>
-  <script defer src="js/data/rolesAndRoadmaps.js?v=7"></script>
-  <script defer src="js/data/mockTalent.js?v=7"></script>
-  <script defer src="js/engine/evaluator.js?v=7"></script>
-  <script defer src="js/engine/proctor.js?v=7"></script>
-  <script defer src="js/engine/adaptive.js?v=7"></script>
-  <script defer src="js/engine/gapPlanner.js?v=7"></script>
-  <script defer src="js/crypto/proofEngine.js?v=7"></script>
-  <script defer src="js/ui/assessView.js?v=7"></script>
-  <script defer src="js/ui/roadmapView.js?v=7"></script>
-  <script defer src="js/ui/proofView.js?v=7"></script>
-  <script defer src="js/ui/recruiterView.js?v=7"></script>
-  <script defer src="js/main.js?v=7"></script>
+  <!-- Modular Application Scripts -->
+  <script defer src="js/data/challenges.js?v=9"></script>
+  <script defer src="js/data/rolesAndRoadmaps.js?v=9"></script>
+  <script defer src="js/data/mockTalent.js?v=9"></script>
+  <script defer src="js/engine/evaluator.js?v=9"></script>
+  <script defer src="js/engine/proctor.js?v=9"></script>
+  <script defer src="js/engine/adaptive.js?v=9"></script>
+  <script defer src="js/engine/gapPlanner.js?v=9"></script>
+  <script defer src="js/crypto/proofEngine.js?v=9"></script>
+  <script defer src="js/engine/accountStore.js?v=9"></script>
+  <script defer src="js/ui/authModal.js?v=9"></script>
+  <script defer src="js/ui/assessView.js?v=9"></script>
+  <script defer src="js/ui/roadmapView.js?v=9"></script>
+  <script defer src="js/ui/proofView.js?v=9"></script>
+  <script defer src="js/ui/recruiterView.js?v=9"></script>
+  <script defer src="js/main.js?v=9"></script>
 </body>
 </html>

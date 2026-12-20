@@ -6,18 +6,34 @@
   const PATH_META = {
     nocode: {
       id: 'nocode',
-      name: 'Non-Coding IT, Polytechnic & Support',
+      name: 'Non-Coding IT & Support',
       shortName: 'Non-Coding IT',
       badge: 'Zero Code Needed',
-      tagline: 'For IT Helpdesk, Office Data Ops, Manual Testing & Polytechnic/ITI learners',
+      tagline: 'IT Helpdesk, Data Audit, Manual QA & Workplace Soft Skills',
       tracks: ['it_helpdesk', 'data_audit', 'qa_spotter', 'soft_skills']
+    },
+    iti_poly: {
+      id: 'iti_poly',
+      name: 'ITI & Polytechnic Technician',
+      shortName: 'ITI & Polytechnic',
+      badge: 'Hardware & Safety',
+      tagline: 'Electrical safety, lab hardware, IT support & manual quality checks',
+      tracks: ['iti_hardware', 'it_helpdesk', 'qa_spotter', 'soft_skills']
+    },
+    bcom: {
+      id: 'bcom',
+      name: 'B.Com, Billing & Commerce Ops',
+      shortName: 'B.Com & Billing',
+      badge: 'GST & Ledgers',
+      tagline: 'GST invoice checks, cash/UPI tally, spreadsheet audit & client comms',
+      tracks: ['commerce_ops', 'data_audit', 'qa_spotter', 'soft_skills']
     },
     coding: {
       id: 'coding',
-      name: 'Coding & Web Builder',
+      name: 'Engineering & Coding Builder',
       shortName: 'Coding Tech',
       badge: 'Code & SQL',
-      tagline: 'For Web Developers, Data/SQL Analysts & Backend Builders',
+      tagline: 'JS debugging, SQL queries, mobile UI & system architecture',
       tracks: ['js_debug', 'data_sql', 'ui_fix', 'sys_logic']
     }
   };
@@ -57,7 +73,7 @@
       description: 'Ordering safe recovery steps and picking failure guards.'
     },
 
-    // Non-Coding IT & Polytechnic Path Tracks
+    // Non-Coding IT, ITI, Polytechnic & B.Com Tracks
     it_helpdesk: {
       id: 'it_helpdesk',
       path: 'nocode',
@@ -65,6 +81,22 @@
       shortName: 'IT Helpdesk',
       badge: 'Ticket Triage',
       description: 'Diagnosing Wi-Fi, login, printer, and system faults from real clues.'
+    },
+    iti_hardware: {
+      id: 'iti_hardware',
+      path: 'iti_poly',
+      name: 'Hardware, Power & Safety Triage',
+      shortName: 'Hardware & Safety',
+      badge: 'Field Triage',
+      description: 'Diagnosing UPS overload, earthing hazards, and LAN wiring faults.'
+    },
+    commerce_ops: {
+      id: 'commerce_ops',
+      path: 'bcom',
+      name: 'GST, Billing & Ledger Audit',
+      shortName: 'GST & Billing',
+      badge: 'Ledger Check',
+      description: 'Catching 18% GST typos, cash/UPI tally gaps, and TDS mismatches.'
     },
     data_audit: {
       id: 'data_audit',
@@ -932,6 +964,200 @@
         }
       ],
       correctGuardId: 'queue_backpressure'
+    },
+
+    // =========================================================================
+    // TRACK: iti_hardware (ITI & POLYTECHNIC HARDWARE, POWER & SAFETY)
+    // =========================================================================
+    {
+      id: 'iti_t1_ups_overload',
+      track: 'iti_hardware',
+      tier: 1,
+      parSec: 70,
+      title: 'Fix Beeping Lab UPS Backup Overload',
+      projectBadge: 'Solved Lab UPS Overload & Power Fault',
+      scenario: 'Every time someone prints in the office lab, the 600VA desktop UPS beeps continuously and shuts down the computer.',
+      requirements: [
+        'Inspect the power & load readings below.',
+        'Pick the real cause of the sudden UPS trip.',
+        'Pick the safe fix that protects both PC and UPS.'
+      ],
+      hint: 'Laser printers draw huge surge wattage (~900W) when heating up—they must NEVER be plugged into a small 600VA PC backup UPS.',
+      logs: [
+        'UPS Capacity: 600VA (~360W max backup load)',
+        'Connected to UPS: Desktop PC (120W) + Monitor (35W) + Laser Printer (950W peak)',
+        'UPS LED: Solid Red OVERLOAD when print job starts'
+      ],
+      causes: [
+        { id: 'laser_surge', label: 'The high-wattage laser printer (950W surge) overloaded the 360W UPS limit.' },
+        { id: 'bad_mouse', label: 'The USB optical mouse drew too much voltage.' },
+        { id: 'monitor_dim', label: 'The screen brightness setting was too low.' }
+      ],
+      actions: [
+        { id: 'move_printer_wall', label: 'Unplug the laser printer from the UPS and move it to a direct surge-protected wall socket.' },
+        { id: 'tape_buzzer', label: 'Put tape over the UPS speaker so nobody hears the beep.' },
+        { id: 'bypass_fuse', label: 'Replace the fuse with thick copper wire.' }
+      ],
+      correctCauseId: 'laser_surge',
+      correctActionId: 'move_printer_wall'
+    },
+    {
+      id: 'iti_t2_mcb_earth',
+      track: 'iti_hardware',
+      tier: 2,
+      parSec: 85,
+      title: 'Diagnose Workshop MCB Trip & Earthing Hazard',
+      projectBadge: 'Diagnosed Workshop MCB Trip & Earthing Hazard',
+      scenario: 'A polytechnic training machine trips the ELCB/MCB as soon as it starts, and operators report a tingling shock on the metal frame.',
+      requirements: [
+        'Check the multimeter & workshop safety readings.',
+        'Identify the electrical fault causing shock and trips.',
+        'Choose the mandatory safety procedure before restarting.'
+      ],
+      hint: 'Voltage between Neutral and Earth (> 5V, here 42V!) plus shock on the metal casing means damaged insulation / earth leakage—Lock-Out & inspect before turning power back on.',
+      logs: [
+        'Neutral-to-Earth reading: 42V AC (Safe limit < 2V)',
+        'ELCB/RCCB tripped immediately when motor switched ON',
+        'Metal casing feels live when touched'
+      ],
+      causes: [
+        { id: 'earth_leak', label: 'Earth leakage / faulty earthing & insulation—current is leaking onto the metal frame.' },
+        { id: 'dust_fan', label: 'Slight dust on the external plastic cover.' },
+        { id: 'low_room_ac', label: 'Room air conditioning was set to 24°C.' }
+      ],
+      actions: [
+        { id: 'loto_inspect', label: 'Lock-Out main breaker (LOTO), test insulation & earth continuity, repair frayed wire before energizing.' },
+        { id: 'hold_mcb', label: 'Tape the MCB switch UP so it cannot trip.' },
+        { id: 'wear_gloves_run', label: 'Tell students to wear rubber slippers and keep running the faulty machine.' }
+      ],
+      correctCauseId: 'earth_leak',
+      correctActionId: 'loto_inspect'
+    },
+    {
+      id: 'iti_t3_lan_switch',
+      track: 'iti_hardware',
+      tier: 3,
+      parSec: 100,
+      title: 'Trace Dead Lab Ethernet Port & Crimping Fault',
+      projectBadge: 'Fixed Lab Cat6 Ethernet Pinout & Port Fault',
+      scenario: 'PC #14 shows "Network Cable Unplugged" while 19 other PCs on the same switch work fine. A student just crimped a fresh RJ45 plug.',
+      requirements: [
+        'Read the cable tester & switch port diagnostics.',
+        'Find what failed in the RJ45 termination.',
+        'Select the exact T568B fix.'
+      ],
+      hint: 'Pins 1-2 and 3-6 carry Ethernet data—here the cable tester shows Pins 3 & 6 are Open/Crossed while Pin 4-5 passed!',
+      logs: [
+        'Switch Port #14 LED: OFF (Known good PC works if swapped to Port #14)',
+        'RJ45 Cable Tester: Pins 1,2,4,5,7,8 PASS · Pins 3 & 6 NO SIGNAL (Open/Split)',
+        'Wall jack verified good with spare patch cord'
+      ],
+      causes: [
+        { id: 'bad_crimp_36', label: 'Improper RJ45 crimp / wire order error on data pins 3 & 6 in the freshly crimped Cat6 cable.' },
+        { id: 'isp_down', label: 'The fiber internet line outside the college is cut.' },
+        { id: 'switch_dead', label: 'All 24 switch ports are completely dead.' }
+      ],
+      actions: [
+        { id: 'recrimp_t568b', label: 'Cut and re-crimp the RJ45 connector strictly in T568B order, verify all 8 pins light 1-to-8 on tester.' },
+        { id: 'replace_switch', label: 'Buy a brand-new 24-port managed switch.' },
+        { id: 'change_os', label: 'Reinstall Windows on PC #14.' }
+      ],
+      correctCauseId: 'bad_crimp_36',
+      correctActionId: 'recrimp_t568b'
+    },
+
+    // =========================================================================
+    // TRACK: commerce_ops (B.COM GST, BILLING & LEDGER AUDIT)
+    // =========================================================================
+    {
+      id: 'com_t1_gst_math',
+      track: 'commerce_ops',
+      tier: 1,
+      parSec: 75,
+      title: 'Audit 18% GST Invoice Tax Breakdown',
+      projectBadge: 'Audited 18% GST Invoice Tax Breakdown',
+      scenario: 'Every bill has 18% GST (Total = Base + Base × 0.18) and a 15-character GSTIN. Click EVERY invoice row with a wrong tax total or invalid GSTIN.',
+      requirements: [
+        'Check Base × 1.18 == Total on every row.',
+        'Check GSTIN has 15 characters (not short/blank).',
+        'Select the best Tally/sheet safeguard.'
+      ],
+      hint: 'Check Row #2 (₹1,000 + 18% GST = ₹1,180, NOT ₹1,080!) and Row #4 (GSTIN is only 6 chars!).',
+      columns: ['Row', 'Bill No', 'GSTIN', 'Base (₹)', 'GST 18%', 'Total (₹)'],
+      rows: [
+        { id: 'r1', values: ['#1', 'B-201', '29ABCDE1234F1Z5', '1000', '180', '1180'] },
+        { id: 'r2', values: ['#2', 'B-202', '29ABCDE1234F1Z5', '1000', '80', '1080'] },
+        { id: 'r3', values: ['#3', 'B-203', '29PQRSX9876K1Z2', '2000', '360', '2360'] },
+        { id: 'r4', values: ['#4', 'B-204', '29ABCD', '500', '90', '590'] }
+      ],
+      badRowIds: ['r2', 'r4'],
+      ruleQuestion: 'Which GST billing setup stops wrong 18% tax math and short GSTIN numbers?',
+      ruleOptions: [
+        { id: 'manual_calc', label: 'Let cashiers type GST manually on a pocket calculator.' },
+        { id: 'gst_formula_val', label: 'Auto-calculate GST = Base*0.18 and enforce 15-character GSTIN validation.' },
+        { id: 'skip_gstin', label: 'Leave GSTIN blank on B2B bills.' }
+      ],
+      correctRuleId: 'gst_formula_val'
+    },
+    {
+      id: 'com_t2_cash_tally',
+      track: 'commerce_ops',
+      tier: 2,
+      parSec: 90,
+      title: 'Reconcile Daily Cash & UPI Counter Closing Sheet',
+      projectBadge: 'Reconciled Daily Cash & UPI Counter Sheet',
+      scenario: 'At day close: Cash + UPI - Refunds MUST equal Net Sales. Click EVERY day row where the register math does not tally.',
+      requirements: [
+        'Check (Cash + UPI - Refunds) == Net Sales for each date.',
+        'Flag every mismatched closing day.',
+        'Choose the right accounting control.'
+      ],
+      hint: 'Check 12-Dec (5000 + 3000 - 500 = 7500, sheet says 8500!) and 14-Dec (2000 + 4000 - 1000 = 5000, sheet says 7000 because refund was added!).',
+      columns: ['Row', 'Date', 'Cash', 'UPI', 'Refunds', 'Net Sales'],
+      rows: [
+        { id: 'r1', values: ['#1', '11-Dec', '4000', '6000', '0', '10000'] },
+        { id: 'r2', values: ['#2', '12-Dec', '5000', '3000', '500', '8500'] },
+        { id: 'r3', values: ['#3', '13-Dec', '3500', '2500', '500', '5500'] },
+        { id: 'r4', values: ['#4', '14-Dec', '2000', '4000', '1000', '7000'] }
+      ],
+      badRowIds: ['r2', 'r4'],
+      ruleQuestion: 'Why did 14-Dec fail, and how do you stop register closing errors permanently?',
+      ruleOptions: [
+        { id: 'refund_plus_lock', label: 'Refunds were added instead of subtracted—lock Net Sales to =(Cash+UPI-Refunds) and match UPI bank settlement.' },
+        { id: 'ignore_diff', label: 'Adjust Cash down by ₹2,000 without checking receipts.' },
+        { id: 'stop_upi', label: 'Stop accepting UPI refunds.' }
+      ],
+      correctRuleId: 'refund_plus_lock'
+    },
+    {
+      id: 'com_t3_vendor_tds',
+      track: 'commerce_ops',
+      tier: 3,
+      parSec: 105,
+      title: 'Audit Vendor Credit Note & TDS Deduction Sheet',
+      projectBadge: 'Reconciled Month-End Vendor Ledger & TDS Entries',
+      scenario: 'Formula: Net Payable = Bill - Credit Note - 10% TDS (TDS applies as 10% of (Bill - Credit Note)). Click EVERY vendor row with a payout error.',
+      requirements: [
+        'Compute Taxable = Bill - Credit Note, TDS = 10% of Taxable, Net = Taxable - TDS.',
+        'Flag every vendor payout row that breaks this rule.',
+        'Pick the month-end audit step.'
+      ],
+      hint: 'Row #2: 10000 - 2000 = 8000, 10% TDS = 800, Net should be 7200 (not 8000!). Row #3: 5000 - 0 = 5000, TDS = 500, Net should be 4500 (not 5000!).',
+      columns: ['Row', 'Vendor', 'Bill', 'Credit Note', 'TDS (10%)', 'Net Payable'],
+      rows: [
+        { id: 'r1', values: ['#1', 'Apex Print', '10000', '0', '1000', '9000'] },
+        { id: 'r2', values: ['#2', 'Metro Logistics', '10000', '2000', '0', '8000'] },
+        { id: 'r3', values: ['#3', 'Kaveri Packaging', '5000', '0', '500', '5000'] },
+        { id: 'r4', values: ['#4', 'Nandi Paper', '20000', '5000', '1500', '13500'] }
+      ],
+      badRowIds: ['r2', 'r3'],
+      ruleQuestion: 'What happens if Metro Logistics & Kaveri Packaging are paid without fixing TDS?',
+      ruleOptions: [
+        { id: 'tds_compliance', label: 'Company overpays vendors & faces GST/Income Tax TDS penalty—hold payment, compute TDS on (Bill-Credit), and update ledger.' },
+        { id: 'pay_now_fix_yr', label: 'Pay the wrong amount now and ignore TDS until next year.' },
+        { id: 'delete_credit', label: 'Delete Credit Note entries so Bills look simpler.' }
+      ],
+      correctRuleId: 'tds_compliance'
     }
   ];
 

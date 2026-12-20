@@ -2,16 +2,16 @@
   'use strict';
 
   const SP = (global.SkillPramaan = global.SkillPramaan || {});
-  const PROFILE_KEY = 'skillpramaan_profile_v1';
   const LOW_DATA_KEY = 'skillpramaan_lowdata_v1';
   const THEME_KEY = 'skillpramaan_theme_v1';
   const TEXT_SIZE_KEY = 'skillpramaan_textsize_v1';
 
-  let currentTab = 'assess';
   let assessController = null;
   let roadmapController = null;
   let proofController = null;
   let recruiterController = null;
+  let accountStore = null;
+  let authModal = null;
 
   function loadStorage(key) {
     try {
@@ -30,20 +30,6 @@
     }
   }
 
-  function getProfile() {
-    return loadStorage(PROFILE_KEY);
-  }
-
-  function saveProfile(profile) {
-    saveStorage(PROFILE_KEY, profile);
-    if (roadmapController) roadmapController.render();
-    if (proofController) {
-      proofController.syncFromProfile(true);
-      proofController.render();
-    }
-    if (recruiterController) recruiterController.render();
-  }
-
   function showToast(message, variant) {
     const region = document.getElementById('toast-region');
     if (!region) return;
@@ -60,11 +46,21 @@
   }
 
   function setIntegrityPill(text, level) {
-    const pill = document.getElementById('global-integrity-pill');
-    const label = document.getElementById('global-integrity-label');
-    if (!pill || !label) return;
-    pill.className = `status-pill status-${level || 'neutral'}`;
-    label.textContent = text;
+    // Kept as no-op or lightweight toast status since header stays clutter-free for families
+    return { text, level };
+  }
+
+  function updateAccountButton() {
+    const btn = document.getElementById('btn-account-header');
+    if (!btn || !accountStore) return;
+    const acc = accountStore.getActiveAccount();
+    if (acc) {
+      btn.textContent = `👤 ${acc.username}`;
+      btn.classList.add('active');
+    } else {
+      btn.textContent = '👤 Sign In';
+      btn.classList.remove('active');
+    }
   }
 
   function isDarkActive() {
@@ -76,8 +72,18 @@
     if (recruiterController) recruiterController.render();
   }
 
+  function syncAllViewsOnAccountChange() {
+    updateAccountButton();
+    if (assessController) assessController.syncAfterAccountChange();
+    if (roadmapController) roadmapController.render();
+    if (proofController) {
+      proofController.syncFromProfile(true);
+      proofController.render();
+    }
+    if (recruiterController) recruiterController.render();
+  }
+
   function switchTab(tabName) {
-    currentTab = tabName;
     const panels = document.querySelectorAll('.tab-panel');
     panels.forEach((p) => {
       const isMatch = p.id === `view-${tabName}`;
@@ -88,11 +94,8 @@
     document.querySelectorAll('.nav-tab, .nav-mobile-btn').forEach((btn) => {
       const isMatch = btn.dataset.tab === tabName;
       btn.classList.toggle('active', isMatch);
-      if (isMatch) {
-        btn.setAttribute('aria-current', 'page');
-      } else {
-        btn.removeAttribute('aria-current');
-      }
+      if (isMatch) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
 
     if (tabName === 'roadmap' && roadmapController) roadmapController.render();
@@ -127,8 +130,11 @@
 
     function applyLowData(enabled) {
       document.body.classList.toggle('low-data', enabled);
-      if (lowDataBtn) lowDataBtn.setAttribute('aria-pressed', String(enabled));
-      if (lowDataLabel) lowDataLabel.textContent = enabled ? 'Low-Data: ON' : 'Low-Data';
+      if (lowDataBtn) {
+        lowDataBtn.setAttribute('aria-pressed', String(enabled));
+        lowDataBtn.classList.toggle('active', enabled);
+        lowDataBtn.textContent = enabled ? '⚡ Fast Phone: ON' : '⚡ Fast Phone Mode';
+      }
     }
 
     function applyTextSize(isLarge) {
@@ -136,7 +142,7 @@
       if (textSizeBtn) {
         textSizeBtn.setAttribute('aria-pressed', String(isLarge));
         textSizeBtn.classList.toggle('active', isLarge);
-        textSizeBtn.textContent = isLarge ? 'Aa · Large (ON)' : 'Aa · Normal';
+        textSizeBtn.textContent = isLarge ? 'Aa · Big Text (ON)' : 'Aa · Big Text';
       }
     }
 
@@ -229,17 +235,46 @@
     registerServiceWorker();
     initInstallPrompt();
 
+    accountStore = SP.AccountStore.createAccountStore();
+    const modalRoot = document.getElementById('auth-modal-root');
+    authModal = SP.createAuthModal(modalRoot, accountStore, syncAllViewsOnAccountChange, showToast);
+
+    const accountHeaderBtn = document.getElementById('btn-account-header');
+    if (accountHeaderBtn) {
+      accountHeaderBtn.addEventListener('click', () => authModal.open('signin'));
+    }
+    updateAccountButton();
+
     document.querySelectorAll('.nav-tab, .nav-mobile-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        switchTab(btn.dataset.tab);
-      });
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
     const appApi = {
       loadStorage,
       saveStorage,
-      getProfile,
-      saveProfile,
+      getActiveAccount: () => accountStore.getActiveAccount(),
+      getProfile: () => accountStore.getProfile(),
+      saveProfile: (profile) => {
+        accountStore.saveProfile(profile);
+        if (roadmapController) roadmapController.render();
+        if (proofController) {
+          proofController.syncFromProfile(true);
+          proofController.render();
+        }
+        if (recruiterController) recruiterController.render();
+      },
+      getHistoryLog: () => accountStore.getHistoryLog(),
+      logStudyMilestone: (title, score) => accountStore.logStudyMilestone(title, score),
+      getAccountPref: (key, fallback) => accountStore.getAccountPref(key, fallback),
+      setAccountPref: (key, val) => accountStore.setAccountPref(key, val),
+      openAuthModal: (tab) => authModal.open(tab),
+      quickDemoAccount: (username) => {
+        const res = accountStore.quickSignInDemo(username);
+        if (res.ok) {
+          syncAllViewsOnAccountChange();
+          showToast(`Showing ${res.account.username}'s progress.`, 'success');
+        }
+      },
       showToast,
       setIntegrityPill,
       switchTab,
@@ -262,7 +297,7 @@
     recruiterController = SP.createRecruiterView(recruiterEl, appApi);
     recruiterController.render();
 
-    const existing = getProfile();
+    const existing = accountStore.getProfile();
     if (existing) {
       const level = existing.integrityScore >= 90 ? 'neutral' : existing.integrityScore >= 75 ? 'warning' : 'danger';
       setIntegrityPill(`Verified · ${existing.integrityScore}% Integrity`, level);

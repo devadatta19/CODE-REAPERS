@@ -1,4 +1,4 @@
-const CACHE_NAME = 'skillpramaan-v7-netfirst';
+const CACHE_NAME = 'skillpramaan-v9-netfirst';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,8 @@ const ASSETS = [
   './js/engine/adaptive.js',
   './js/engine/gapPlanner.js',
   './js/crypto/proofEngine.js',
+  './js/engine/accountStore.js',
+  './js/ui/authModal.js',
   './js/ui/assessView.js',
   './js/ui/roadmapView.js',
   './js/ui/proofView.js',

@@ -25,7 +25,7 @@
   }
 
   function createAdaptiveSession(pathId) {
-    const activePath = pathId === 'nocode' ? 'nocode' : 'coding';
+    const activePath = (SP.PATH_META && SP.PATH_META[pathId]) ? pathId : 'coding';
     const trackSeq = getTracksForPath(activePath);
     let roundIndex = 0; // 0 to 4
     let currentTier = 2; // Start at Tier 2 (Job-Ready)

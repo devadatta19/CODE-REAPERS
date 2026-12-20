@@ -24,7 +24,9 @@
 
   function getDefaultRoleForProfile(profile) {
     const pathId = profile && profile.pathId ? profile.pathId : 'nocode';
-    const match = SP.JOB_ROLES.find((r) => r.path === pathId);
+    const match = SP.JOB_ROLES.find((r) => r.path === pathId)
+      || (pathId === 'iti_poly' ? SP.JOB_ROLES.find((r) => r.id === 'iti_hardware_tech') : null)
+      || (pathId === 'bcom' ? SP.JOB_ROLES.find((r) => r.id === 'accounts_gst_ops') : null);
     return match ? match.id : SP.JOB_ROLES[0].id;
   }
 

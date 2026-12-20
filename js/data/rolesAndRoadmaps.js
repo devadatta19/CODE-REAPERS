@@ -4,6 +4,38 @@
   const SP = (global.SkillPramaan = global.SkillPramaan || {});
 
   const JOB_ROLES = [
+    {
+      id: 'iti_hardware_tech',
+      path: 'iti_poly',
+      title: 'Field IT & Hardware Technician',
+      salaryBand: '₹2.8 – 4.8 LPA',
+      demand: 'High Hiring · ITI / Polytechnic',
+      summary: 'Maintains lab PCs, UPS power, earthing safety, LAN cables, and frontline support.',
+      targets: {
+        iti_hardware: 85,
+        it_helpdesk: 75,
+        qa_spotter: 60,
+        soft_skills: 75
+      },
+      capstoneTitle: 'Complete a Lab Power & Network Wiring Checklist',
+      capstoneBrief: 'Troubleshoot UPS overload, MCB safety, and T568B RJ45 wiring in one audit sheet.'
+    },
+    {
+      id: 'accounts_gst_ops',
+      path: 'bcom',
+      title: 'Junior Accounts & GST Billing Analyst',
+      salaryBand: '₹3.0 – 5.2 LPA',
+      demand: 'Steady Hiring · B.Com / Commerce',
+      summary: 'Audits 18% GST invoices, cash/UPI closing tallies, TDS deductions, and vendor ledgers.',
+      targets: {
+        commerce_ops: 85,
+        data_audit: 80,
+        qa_spotter: 60,
+        soft_skills: 75
+      },
+      capstoneTitle: 'Build a Month-End GST & TDS Reconciliation Sheet',
+      capstoneBrief: 'Automate tax checks, credit notes, and duplicate detection with spreadsheet formulas.'
+    },
     // =========================================================================
     // NON-CODING IT, POLYTECHNIC & OFFICE OPERATIONS ROLES
     // =========================================================================
@@ -275,6 +307,82 @@
       skillGain: 11,
       miniProject: 'Draft a recovery & prevention plan after a simulated team sheet error.',
       url: 'https://www.youtube.com/@freecodecamp'
+    },
+
+    // ITI / POLYTECHNIC HARDWARE MODULES
+    {
+      id: 'mod_iti_1',
+      track: 'iti_hardware',
+      level: 'foundation',
+      title: 'PC Hardware, UPS Load Limits & Basic Wiring Safety',
+      provider: 'YouTube · freeCodeCamp.org',
+      format: 'Free Hardware Course',
+      estHours: 4,
+      skillGain: 16,
+      miniProject: 'Calculate total watt load on a 600VA UPS before plugging lab devices.',
+      url: 'https://www.youtube.com/@freecodecamp'
+    },
+    {
+      id: 'mod_iti_2',
+      track: 'iti_hardware',
+      level: 'bridge',
+      title: 'Electrical Earthing, MCB Safety & LOTO Procedures',
+      provider: 'NPTEL (IIT)',
+      format: 'Free IIT Course',
+      estHours: 5,
+      skillGain: 15,
+      miniProject: 'Write a 5-step Lock-Out Tag-Out checklist for workshop machine maintenance.',
+      url: 'https://nptel.ac.in/courses'
+    },
+    {
+      id: 'mod_iti_3',
+      track: 'iti_hardware',
+      level: 'capstone',
+      title: 'Structured LAN Cabling (T568B) & Switch Diagnostics',
+      provider: 'Google / Coursera (Free Audit)',
+      format: 'Free Course Audit',
+      estHours: 4,
+      skillGain: 11,
+      miniProject: 'Trace dead RJ45 pins 3 & 6 and verify end-to-end 8-wire continuity.',
+      url: 'https://www.coursera.org/professional-certificates/google-it-support'
+    },
+
+    // B.COM COMMERCE & GST BILLING MODULES
+    {
+      id: 'mod_com_1',
+      track: 'commerce_ops',
+      level: 'foundation',
+      title: 'GST Fundamentals, 18% Tax Math & GSTIN Validation',
+      provider: 'NPTEL (IIT)',
+      format: 'Free Commerce Course',
+      estHours: 4,
+      skillGain: 16,
+      miniProject: 'Verify 20 sample tax bills with automated 18% GST and 15-char GSTIN checks.',
+      url: 'https://nptel.ac.in/courses'
+    },
+    {
+      id: 'mod_com_2',
+      track: 'commerce_ops',
+      level: 'bridge',
+      title: 'Daily Cash, UPI & Bank Settlement Reconciliation',
+      provider: 'YouTube · Kevin Stratvert',
+      format: 'Practical Excel Lab',
+      estHours: 4,
+      skillGain: 15,
+      miniProject: 'Build a daily store counter sheet locking Net Sales to Cash+UPI-Refunds.',
+      url: 'https://www.youtube.com/@KevinStratvert'
+    },
+    {
+      id: 'mod_com_3',
+      track: 'commerce_ops',
+      level: 'capstone',
+      title: 'Vendor Ledgers, Credit Notes & 10% TDS Compliance',
+      provider: 'NPTEL (IIT)',
+      format: 'Free Accounting Course',
+      estHours: 5,
+      skillGain: 11,
+      miniProject: 'Reconcile 10 vendor bills applying Credit Notes and 10% TDS accurately.',
+      url: 'https://nptel.ac.in/courses'
     },
 
     // =========================================================================

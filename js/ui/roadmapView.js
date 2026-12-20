@@ -16,11 +16,27 @@
       .replace(/'/g, '&#39;');
   }
 
-  function renderRadarSvg(trackGaps, showProjected) {
+  const ROLE_ICONS = {
+    it_support: '🛠️',
+    data_ops: '📊',
+    manual_qa: '🔍',
+    jr_fullstack: '💻',
+    jr_data_analyst: '📈',
+    jr_frontend: '📱',
+    jr_backend: '⚡'
+  };
+
+  function renderRadarSvg(trackGaps, showProjected, isDark) {
     const cx = 190;
     const cy = 140;
     const maxR = 82;
     const angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+
+    const gridStroke = isDark ? '#334155' : '#cbd5e1';
+    const labelColor = isDark ? '#f1f5f9' : '#0f172a';
+    const subLabelColor = isDark ? '#cbd5e1' : '#475569';
+    const targetStroke = isDark ? '#94a3b8' : '#475569';
+    const youStroke = isDark ? '#818cf8' : '#4338ca';
 
     function pt(val, idx) {
       const r = (Math.max(0, Math.min(100, val)) / 100) * maxR;
@@ -40,14 +56,14 @@
     }
 
     const rings = [25, 50, 75, 100]
-      .map((pct) => `<polygon points="${polyPoints([pct, pct, pct, pct])}" fill="none" stroke="#cbd5e1" stroke-width="1" />`)
+      .map((pct) => `<polygon points="${polyPoints([pct, pct, pct, pct])}" fill="none" stroke="${gridStroke}" stroke-width="1" />`)
       .join('');
 
     const axes = angles
       .map((a) => {
         const endX = cx + maxR * Math.cos(a);
         const endY = cy + maxR * Math.sin(a);
-        return `<line x1="${cx}" y1="${cy}" x2="${endX.toFixed(1)}" y2="${endY.toFixed(1)}" stroke="#cbd5e1" stroke-width="1" />`;
+        return `<line x1="${cx}" y1="${cy}" x2="${endX.toFixed(1)}" y2="${endY.toFixed(1)}" stroke="${gridStroke}" stroke-width="1" />`;
       })
       .join('');
 
@@ -55,16 +71,16 @@
     const currentVals = trackGaps.map((g) => g.current);
     const projectedVals = trackGaps.map((g) => g.projected);
 
-    const targetPoly = `<polygon points="${polyPoints(targetVals)}" fill="rgba(71, 85, 105, 0.08)" stroke="#475569" stroke-width="2" stroke-dasharray="5 4" />`;
+    const targetPoly = `<polygon points="${polyPoints(targetVals)}" fill="rgba(148, 163, 184, 0.12)" stroke="${targetStroke}" stroke-width="2" stroke-dasharray="5 4" />`;
     const projectedPoly = showProjected
-      ? `<polygon points="${polyPoints(projectedVals)}" fill="rgba(4, 120, 87, 0.14)" stroke="#047857" stroke-width="2" />`
+      ? `<polygon points="${polyPoints(projectedVals)}" fill="rgba(16, 185, 129, 0.18)" stroke="#10b981" stroke-width="2" />`
       : '';
-    const currentPoly = `<polygon points="${polyPoints(currentVals)}" fill="rgba(67, 56, 202, 0.24)" stroke="#4338ca" stroke-width="2.5" />`;
+    const currentPoly = `<polygon points="${polyPoints(currentVals)}" fill="rgba(99, 102, 241, 0.28)" stroke="${youStroke}" stroke-width="2.5" />`;
 
     const currentDots = currentVals
       .map((v, idx) => {
         const p = pt(v, idx);
-        return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#4338ca" stroke="#ffffff" stroke-width="1.5" />`;
+        return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${youStroke}" stroke="#ffffff" stroke-width="1.5" />`;
       })
       .join('');
 
@@ -83,8 +99,8 @@
           ? `${g.current}→${g.projected} / ${g.target}`
           : `${g.current} / ${g.target}`;
         return `
-          <text x="${pos.x}" y="${pos.y}" text-anchor="${pos.anchor}" font-size="11.5" font-weight="700" fill="#0f172a">${escapeHtml(g.shortName)}</text>
-          <text x="${pos.x}" y="${subY}" text-anchor="${pos.anchor}" font-size="10.5" font-weight="600" fill="#475569">${escapeHtml(scoreTxt)}</text>
+          <text x="${pos.x}" y="${pos.y}" text-anchor="${pos.anchor}" font-size="11.5" font-weight="700" fill="${labelColor}">${escapeHtml(g.shortName)}</text>
+          <text x="${pos.x}" y="${subY}" text-anchor="${pos.anchor}" font-size="10.5" font-weight="600" fill="${subLabelColor}">${escapeHtml(scoreTxt)}</text>
         `;
       })
       .join('');
@@ -160,6 +176,7 @@
       const roleButtonsHtml = rolesInPath.map((role) => {
         const previewGap = SP.GapPlanner.analyzeRoleGap(profile, role.id, completedModules);
         const isSelected = role.id === gapAnalysis.role.id;
+        const icon = ROLE_ICONS[role.id] || '💼';
         return `
           <button
             type="button"
@@ -168,13 +185,21 @@
             aria-pressed="${isSelected}"
           >
             <div class="row-between" style="width:100%;">
-              <strong class="small">${escapeHtml(role.title)}</strong>
+              <strong class="small">${icon} ${escapeHtml(role.title)}</strong>
               <span class="badge ${previewGap.readinessPct >= 80 ? 'badge-success' : 'badge-primary'}">${previewGap.readinessPct}% Match</span>
             </div>
             <div class="xs muted">${escapeHtml(role.salaryBand)} · ${escapeHtml(role.demand)}</div>
           </button>
         `;
       }).join('');
+
+      const totalLessonsCount = roadmap.weeks.reduce((sum, w) => sum + w.modules.length, 0);
+      const doneLessonsCount = roadmap.weeks.reduce(
+        (sum, w) => sum + w.modules.filter((m) => completedModules.includes(m.id)).length,
+        0
+      );
+      const doneLessonsPct = totalLessonsCount ? Math.round((doneLessonsCount / totalLessonsCount) * 100) : 0;
+      const isDark = typeof appApi.isDarkActive === 'function' ? appApi.isDarkActive() : false;
 
       const gapBarsHtml = gapAnalysis.trackGaps
         .map((tg) => {
@@ -284,7 +309,7 @@
                 <span class="badge badge-primary">Match: ${gapAnalysis.readinessPct}%${hasProjectedGain ? ` → ${gapAnalysis.projectedReadinessPct}%` : ''}</span>
               </div>
               <div class="radar-wrap">
-                ${renderRadarSvg(gapAnalysis.trackGaps, hasProjectedGain)}
+                ${renderRadarSvg(gapAnalysis.trackGaps, hasProjectedGain, isDark)}
               </div>
               <div class="row-wrap xs muted" style="justify-content:center;">
                 <span class="legend-chip"><span class="legend-swatch swatch-you"></span>You Now</span>
@@ -319,7 +344,10 @@
                 <label for="study-hours-slider" class="small" style="font-weight:700;">
                   Study Time Available: <span style="color:var(--primary);">${hoursPerWeek} hrs / week</span>
                 </label>
-                <span class="xs muted">Slide to resize your schedule</span>
+                <span class="xs muted">${doneLessonsCount} of ${totalLessonsCount} tasks checked (${doneLessonsPct}%)</span>
+              </div>
+              <div class="progress-track" aria-label="Roadmap progress">
+                <div class="progress-fill fill-high" style="width:${doneLessonsPct}%;"></div>
               </div>
               <input id="study-hours-slider" type="range" min="4" max="24" step="2" value="${hoursPerWeek}" class="hours-slider" />
             </div>

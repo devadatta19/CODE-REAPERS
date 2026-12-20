@@ -238,35 +238,52 @@
       `;
     }
 
+    const ACCENT_BY_TRACK = {
+      it_helpdesk: 'accent-helpdesk',
+      data_audit: 'accent-audit',
+      qa_spotter: 'accent-qa',
+      soft_skills: 'accent-soft',
+      js_debug: 'accent-js',
+      data_sql: 'accent-sql',
+      ui_fix: 'accent-ui',
+      sys_logic: 'accent-sys'
+    };
+
     function renderIntro() {
       const existing = appApi.getProfile();
 
       container.innerHTML = `
         <div class="stack-lg">
-          <div class="card stack-md">
+          <div class="card card-hero-tint stack-md">
             <div class="row-between">
               <div class="stack-sm" style="gap:6px;">
-                <span class="eyebrow">Step 1 · Skill Check (No Marks Required)</span>
-                <h1>Prove what you can actually do—coding or non-coding.</h1>
+                <span class="eyebrow">Step 1 · Simple Skill Check (Zero College Bias)</span>
+                <h1>Prove what you can do—coding or non-coding.</h1>
                 <p class="muted">
-                  Pick the career path that fits you best. Each assessment runs <strong>5 short hands-on tasks</strong>
-                  that automatically get harder or easier based on your answers—never memorized textbook trivia.
+                  Pick your path below. Complete <strong>5 short practical tasks</strong> that automatically get harder or
+                  easier based on how you do—no memorized quiz trivia.
                 </p>
               </div>
-              ${existing ? `<button id="btn-view-last" type="button" class="btn">View Saved Score (${existing.overallScore}/100)</button>` : ''}
+              ${existing ? `<button id="btn-view-last" type="button" class="btn btn-primary">Open Saved Score (${existing.overallScore}/100)</button>` : ''}
+            </div>
+
+            <div class="quick-steps-strip">
+              <div class="quick-step-pill"><span class="quick-step-num">1</span><span>Pick your path &amp; finish 5 real tasks</span></div>
+              <div class="quick-step-pill"><span class="quick-step-num">2</span><span>Get a free week-by-week job plan</span></div>
+              <div class="quick-step-pill"><span class="quick-step-num">3</span><span>Share a Blind Proof Card with companies</span></div>
             </div>
 
             <!-- Simple 2-Path Picker -->
             <div class="path-picker-grid">
               <div class="path-card path-card-highlight stack-md">
                 <div class="row-between">
-                  <span class="badge badge-success">Zero Coding Needed</span>
+                  <span class="badge badge-success">✨ Zero Coding Needed</span>
                   <span class="xs muted">Polytechnic / ITI / Office IT</span>
                 </div>
                 <div class="stack-sm" style="gap:4px;">
-                  <h3>Non-Coding IT, Support &amp; Soft Skills</h3>
+                  <h3>🛠️ Non-Coding IT, Support &amp; Soft Skills</h3>
                   <p class="small muted">
-                    For IT Helpdesk, Excel/Data Audit, Manual QA Bug Testing, and Workplace Communication roles.
+                    For IT Helpdesk, Excel/Data Audit, Manual QA Testing, and Workplace Communication jobs.
                   </p>
                 </div>
                 <div class="row-wrap xs">
@@ -282,13 +299,13 @@
 
               <div class="path-card stack-md">
                 <div class="row-between">
-                  <span class="badge badge-primary">Code &amp; SQL</span>
+                  <span class="badge badge-primary">💻 Code &amp; SQL</span>
                   <span class="xs muted">Web / Data / Backend</span>
                 </div>
                 <div class="stack-sm" style="gap:4px;">
-                  <h3>Coding &amp; Web Developer</h3>
+                  <h3>💻 Coding &amp; Web Developer</h3>
                   <p class="small muted">
-                    Fix live JavaScript checkout bugs, repair SQL data tables, fix mobile screens, and design safe systems.
+                    Fix live JavaScript bugs, repair SQL data tables, fix mobile screens, and design safe systems.
                   </p>
                 </div>
                 <div class="row-wrap xs">
@@ -304,7 +321,7 @@
             </div>
 
             <div class="row-between" style="border-top:1px solid var(--border);padding-top:12px;">
-              <span class="xs muted">Anti-cheat active during test: copy-paste disabled, time tracked, tab switches logged.</span>
+              <span class="xs muted">🛡️ Anti-cheat active during test: copy-paste disabled, time tracked, tab switches logged.</span>
               <div class="row-wrap">
                 <button id="btn-preset-nocode" type="button" class="btn btn-sm">Demo: Non-Coding IT</button>
                 <button id="btn-preset-beginner" type="button" class="btn btn-sm">Demo: Coding Learner</button>
@@ -625,7 +642,7 @@
           </div>
 
           <div class="workbench-grid">
-            <div class="card stack-md no-copy-zone">
+            <div class="card ${ACCENT_BY_TRACK[ch.track] || ''} stack-md no-copy-zone">
               <div class="row-between">
                 <span class="eyebrow">${escapeHtml(trackMeta.badge)}</span>
                 <span class="xs muted">Target: ${ch.parSec}s</span>
@@ -784,7 +801,7 @@
           const fillClass = s.score >= 75 ? 'fill-high' : s.score >= 55 ? 'fill-mid' : 'fill-low';
           const badgeClass = s.score >= 75 ? 'badge-success' : s.score >= 55 ? 'badge-primary' : 'badge-warning';
           return `
-            <div class="card stack-sm">
+            <div class="card ${ACCENT_BY_TRACK[s.track] || ''} stack-sm">
               <div class="row-between">
                 <strong>${escapeHtml(s.name)}</strong>
                 <span class="badge ${badgeClass}">${s.score}/100 · ${escapeHtml(s.level)}</span>

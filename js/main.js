@@ -4,6 +4,8 @@
   const SP = (global.SkillPramaan = global.SkillPramaan || {});
   const PROFILE_KEY = 'skillpramaan_profile_v1';
   const LOW_DATA_KEY = 'skillpramaan_lowdata_v1';
+  const THEME_KEY = 'skillpramaan_theme_v1';
+  const TEXT_SIZE_KEY = 'skillpramaan_textsize_v1';
 
   let currentTab = 'assess';
   let assessController = null;
@@ -45,13 +47,16 @@
   function showToast(message, variant) {
     const region = document.getElementById('toast-region');
     if (!region) return;
+    while (region.children.length >= 2) {
+      region.firstChild.remove();
+    }
     const toast = document.createElement('div');
     toast.className = `toast ${variant ? `toast-${variant}` : ''}`;
     toast.textContent = message;
     region.appendChild(toast);
     global.setTimeout(() => {
       toast.remove();
-    }, 3400);
+    }, 3000);
   }
 
   function setIntegrityPill(text, level) {
@@ -60,6 +65,15 @@
     if (!pill || !label) return;
     pill.className = `status-pill status-${level || 'neutral'}`;
     label.textContent = text;
+  }
+
+  function isDarkActive() {
+    return document.body.dataset.theme === 'dark' && !document.body.classList.contains('low-data');
+  }
+
+  function refreshActiveCharts() {
+    if (roadmapController) roadmapController.render();
+    if (recruiterController) recruiterController.render();
   }
 
   function switchTab(tabName) {
@@ -81,37 +95,96 @@
       }
     });
 
-    if (tabName === 'roadmap' && roadmapController) {
-      roadmapController.render();
-    }
-    if (tabName === 'proof' && proofController) {
-      proofController.render();
-    }
-    if (tabName === 'recruiter' && recruiterController) {
-      recruiterController.render();
-    }
+    if (tabName === 'roadmap' && roadmapController) roadmapController.render();
+    if (tabName === 'proof' && proofController) proofController.render();
+    if (tabName === 'recruiter' && recruiterController) recruiterController.render();
   }
 
-  function initLowDataMode() {
-    const btn = document.getElementById('low-data-toggle');
-    const label = document.getElementById('low-data-label');
-    if (!btn) return;
+  function initThemeAndAccessibility() {
+    const lowDataBtn = document.getElementById('low-data-toggle');
+    const lowDataLabel = document.getElementById('low-data-label');
+    const customizeBtn = document.getElementById('btn-customize-toggle');
+    const customizeBar = document.getElementById('customize-bar');
+    const textSizeBtn = document.getElementById('btn-text-size');
+    const themeChips = document.querySelectorAll('.theme-chip[data-theme]');
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
 
-    function applyState(enabled) {
-      document.body.classList.toggle('low-data', enabled);
-      btn.setAttribute('aria-pressed', String(enabled));
-      if (label) label.textContent = enabled ? 'Low-Data: ON' : 'Low-Data Mode';
+    const THEME_COLORS = {
+      indigo: '#4338ca',
+      bharat: '#c2410c',
+      emerald: '#047857',
+      dark: '#131c31'
+    };
+
+    function applyTheme(themeName) {
+      const valid = THEME_COLORS[themeName] ? themeName : 'indigo';
+      document.body.dataset.theme = valid;
+      if (themeMeta) themeMeta.setAttribute('content', THEME_COLORS[valid]);
+      themeChips.forEach((chip) => {
+        chip.classList.toggle('active', chip.dataset.theme === valid);
+      });
     }
 
-    const saved = Boolean(loadStorage(LOW_DATA_KEY));
-    applyState(saved);
+    function applyLowData(enabled) {
+      document.body.classList.toggle('low-data', enabled);
+      if (lowDataBtn) lowDataBtn.setAttribute('aria-pressed', String(enabled));
+      if (lowDataLabel) lowDataLabel.textContent = enabled ? 'Low-Data: ON' : 'Low-Data';
+    }
 
-    btn.addEventListener('click', () => {
-      const next = !document.body.classList.contains('low-data');
-      applyState(next);
-      saveStorage(LOW_DATA_KEY, next);
-      showToast(next ? 'Low-Data High-Contrast mode enabled.' : 'Standard visual mode restored.', 'info');
+    function applyTextSize(isLarge) {
+      document.body.classList.toggle('text-large', isLarge);
+      if (textSizeBtn) {
+        textSizeBtn.setAttribute('aria-pressed', String(isLarge));
+        textSizeBtn.classList.toggle('active', isLarge);
+        textSizeBtn.textContent = isLarge ? 'Aa · Large (ON)' : 'Aa · Normal';
+      }
+    }
+
+    applyTheme(loadStorage(THEME_KEY) || 'indigo');
+    applyLowData(Boolean(loadStorage(LOW_DATA_KEY)));
+    applyTextSize(Boolean(loadStorage(TEXT_SIZE_KEY)));
+
+    if (customizeBtn && customizeBar) {
+      customizeBtn.addEventListener('click', () => {
+        const opening = customizeBar.hidden;
+        customizeBar.hidden = !opening;
+        customizeBtn.setAttribute('aria-expanded', String(opening));
+        customizeBtn.setAttribute('aria-pressed', String(opening));
+      });
+    }
+
+    themeChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const nextTheme = chip.dataset.theme;
+        applyTheme(nextTheme);
+        saveStorage(THEME_KEY, nextTheme);
+        if (document.body.classList.contains('low-data')) {
+          applyLowData(false);
+          saveStorage(LOW_DATA_KEY, false);
+        }
+        refreshActiveCharts();
+        showToast(`Theme switched to ${chip.textContent.trim()}.`, 'info');
+      });
     });
+
+    if (textSizeBtn) {
+      textSizeBtn.addEventListener('click', () => {
+        const next = !document.body.classList.contains('text-large');
+        applyTextSize(next);
+        saveStorage(TEXT_SIZE_KEY, next);
+        showToast(next ? 'Large readable text enabled.' : 'Normal text size restored.', 'info');
+      });
+    }
+
+    if (lowDataBtn) {
+      lowDataBtn.addEventListener('click', () => {
+        const next = !document.body.classList.contains('low-data');
+        applyLowData(next);
+        saveStorage(LOW_DATA_KEY, next);
+        refreshActiveCharts();
+        showToast(next ? 'Low-Data High-Contrast mode enabled.' : 'Standard visual mode restored.', 'info');
+      });
+    }
   }
 
   function registerServiceWorker() {
@@ -152,7 +225,7 @@
   }
 
   function init() {
-    initLowDataMode();
+    initThemeAndAccessibility();
     registerServiceWorker();
     initInstallPrompt();
 
@@ -169,7 +242,8 @@
       saveProfile,
       showToast,
       setIntegrityPill,
-      switchTab
+      switchTab,
+      isDarkActive
     };
 
     const assessEl = document.getElementById('view-assess');

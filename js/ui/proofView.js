@@ -234,7 +234,7 @@
 
       container.innerHTML = `
         <div class="stack-lg">
-          <div class="row-between">
+          <div id="proof-controls-top" class="row-between">
             <div>
               <span class="eyebrow">Step 3 · Bias-Free Skill Proof Card</span>
               <h2 style="margin-top:6px;">Your Verified Blind Card</h2>
@@ -244,6 +244,7 @@
                 ${compareBiasMode ? 'Hide Comparison' : 'Compare vs Marks Resume'}
               </button>
               <button type="button" id="btn-copy-code" class="btn btn-sm">Copy Code</button>
+              <button type="button" id="btn-print-proof" class="btn btn-sm">Print / Save PDF</button>
             </div>
           </div>
 
@@ -306,7 +307,7 @@
 
           ${verifyBannerHtml}
 
-          <div class="card stack-md">
+          <div id="proof-tamper-lab" class="card stack-md">
             <div class="row-between">
               <div class="stack-sm" style="gap:2px;">
                 <h3>Test Tamper Protection (For Judges)</h3>
@@ -348,6 +349,9 @@
       });
       container.querySelector('#btn-copy-code').addEventListener('click', () => {
         copyText(workingCredential.verificationCode, 'Verification code');
+      });
+      container.querySelector('#btn-print-proof').addEventListener('click', () => {
+        global.print();
       });
 
       const verifyBtn = container.querySelector('#btn-verify-cred');

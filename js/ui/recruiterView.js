@@ -15,7 +15,7 @@
       .replace(/'/g, '&#39;');
   }
 
-  function renderGrowthTimelineSvg(timeline, skillKeys, showSkillLines) {
+  function renderGrowthTimelineSvg(timeline, skillKeys, showSkillLines, isDark) {
     if (!timeline || !timeline.length) return '';
 
     const w = 520;
@@ -26,6 +26,12 @@
     const padB = 34;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
+
+    const gridColor = isDark ? '#334155' : '#e2e8f0';
+    const axisLabelColor = isDark ? '#cbd5e1' : '#64748b';
+    const weekColor = isDark ? '#e2e8f0' : '#334155';
+    const pointLabelColor = isDark ? '#f8fafc' : '#1e1b4b';
+    const mainLineColor = isDark ? '#818cf8' : '#4338ca';
 
     const count = timeline.length;
     function xAt(idx) {
@@ -41,8 +47,8 @@
       .map((val) => {
         const y = yAt(val).toFixed(1);
         return `
-          <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />
-          <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="10.5" fill="#64748b">${val}</text>
+          <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="${gridColor}" stroke-width="1" />
+          <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="10.5" fill="${axisLabelColor}">${val}</text>
         `;
       })
       .join('');
@@ -50,7 +56,7 @@
     const xLabels = timeline
       .map((pt, idx) => {
         const x = xAt(idx).toFixed(1);
-        return `<text x="${x}" y="${h - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${escapeHtml(pt.week)}</text>`;
+        return `<text x="${x}" y="${h - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="${weekColor}">${escapeHtml(pt.week)}</text>`;
       })
       .join('');
 
@@ -71,7 +77,7 @@
       ? skillKeys.map((k, idx) => polylineFor(k, TRACK_COLORS[idx % TRACK_COLORS.length], 1.6, '4 3')).join('')
       : '';
 
-    const overallLine = polylineFor('overall', '#4338ca', 3, '');
+    const overallLine = polylineFor('overall', mainLineColor, 3, '');
 
     const dotsAndLabels = timeline
       .map((pt, idx) => {
@@ -79,8 +85,8 @@
         const y = yAt(pt.overall).toFixed(1);
         const labelY = Math.max(14, Number(y) - 9);
         return `
-          <circle cx="${x}" cy="${y}" r="5" fill="#4338ca" stroke="#ffffff" stroke-width="2" />
-          <text x="${x}" y="${labelY}" text-anchor="middle" font-size="11" font-weight="800" fill="#1e1b4b">${pt.overall}</text>
+          <circle cx="${x}" cy="${y}" r="5" fill="${mainLineColor}" stroke="#ffffff" stroke-width="2" />
+          <text x="${x}" y="${labelY}" text-anchor="middle" font-size="11" font-weight="800" fill="${pointLabelColor}">${pt.overall}</text>
         `;
       })
       .join('');
@@ -88,7 +94,7 @@
     return `
       <svg viewBox="0 0 ${w} ${h}" class="timeline-svg" role="img" aria-label="Candidate skill growth timeline chart">
         ${gridLines}
-        <polygon points="${areaPoints}" fill="rgba(67, 56, 202, 0.10)" />
+        <polygon points="${areaPoints}" fill="rgba(99, 102, 241, 0.14)" />
         ${subLines}
         ${overallLine}
         ${dotsAndLabels}
@@ -194,10 +200,12 @@
                 })
                 .join('');
 
+              const initials = escapeHtml(c.talentId.slice(-2));
               return `
                 <div class="candidate-card ${isSelected ? 'selected' : ''} ${c.isCurrentUser ? 'candidate-self' : ''}" data-talent-id="${escapeHtml(c.talentId)}">
                   <div class="row-between">
                     <div class="row-wrap">
+                      <span class="cand-avatar" aria-hidden="true">${initials}</span>
                       <strong class="small">${escapeHtml(c.talentId)}</strong>
                       <span class="badge ${c.pathId === 'nocode' ? 'badge-success' : 'badge-primary'}">
                         ${c.pathId === 'nocode' ? 'Non-Coding IT' : 'Coding Tech'}
@@ -304,6 +312,7 @@
           `)
           .join('');
 
+        const isDark = typeof appApi.isDarkActive === 'function' ? appApi.isDarkActive() : false;
         detailHtml = `
           <div class="card stack-md">
             <div class="row-between">
@@ -330,7 +339,7 @@
                   Show all 4 skills
                 </label>
               </div>
-              ${renderGrowthTimelineSvg(selected.timeline, skillKeys, showSkillBreakdownLines)}
+              ${renderGrowthTimelineSvg(selected.timeline, skillKeys, showSkillBreakdownLines, isDark)}
               <div class="row-wrap xs muted" style="justify-content:center;">
                 <span class="legend-chip"><span class="legend-swatch" style="background:#4338ca;"></span>Overall</span>
                 ${showSkillBreakdownLines ? legendHtml : ''}
@@ -379,18 +388,16 @@
               </div>
             </div>
 
+            <div class="row-wrap" style="padding-bottom:4px;">
+              <button type="button" class="btn btn-sm ${pathFilter === 'all' ? 'btn-primary' : ''} btn-rec-path-pill" data-path="all">All Paths</button>
+              <button type="button" class="btn btn-sm ${pathFilter === 'nocode' ? 'btn-primary' : ''} btn-rec-path-pill" data-path="nocode">🛠️ Non-Coding IT</button>
+              <button type="button" class="btn btn-sm ${pathFilter === 'coding' ? 'btn-primary' : ''} btn-rec-path-pill" data-path="coding">💻 Coding Tech</button>
+            </div>
+
             <div class="recruiter-filters-grid">
               <div class="stack-sm">
                 <label for="rec-search" class="xs" style="font-weight:700;">Search ID / Project / Code</label>
                 <input id="rec-search" type="search" class="text-input" placeholder="e.g. Helpdesk, SQL, SP-IND" value="${escapeHtml(searchQuery)}" />
-              </div>
-              <div class="stack-sm">
-                <label for="rec-path" class="xs" style="font-weight:700;">Career Path</label>
-                <select id="rec-path" class="select-input">
-                  <option value="all" ${pathFilter === 'all' ? 'selected' : ''}>All Paths (Coding + No-Code)</option>
-                  <option value="nocode" ${pathFilter === 'nocode' ? 'selected' : ''}>Non-Coding IT &amp; Polytechnic</option>
-                  <option value="coding" ${pathFilter === 'coding' ? 'selected' : ''}>Coding &amp; Web Tech</option>
-                </select>
               </div>
               <div class="stack-sm">
                 <label for="rec-role" class="xs" style="font-weight:700;">Target Role</label>
@@ -457,10 +464,12 @@
         }
       });
 
-      container.querySelector('#rec-path').addEventListener('change', (e) => {
-        pathFilter = e.target.value;
-        roleFilter = 'all';
-        render();
+      container.querySelectorAll('.btn-rec-path-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          pathFilter = btn.dataset.path;
+          roleFilter = 'all';
+          render();
+        });
       });
 
       container.querySelector('#rec-role').addEventListener('change', (e) => {
